@@ -924,7 +924,8 @@ function FPerl.UnitThreatStatus(self, relative, immediate)
 					t:SetScript("OnUpdate", threatOnUpdate)
 				end
 
-				local r, g, b = smoothColor(scaledPercent)
+				-- smoothColor takes 0-1 with red at 0; scaledPercent is 0-100 with 100 at aggro
+				local r, g, b = smoothColor(1 - scaledPercent / 100)
 				t.text:SetTextColor(r, g, b)
 			else
 				-- the text sink can show a secret percent, but the

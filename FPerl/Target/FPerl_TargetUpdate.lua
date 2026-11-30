@@ -79,7 +79,7 @@ function FPerl.Target.UpdateHealth(self)
 	local partyid = self.partyid
 	if (not partyid) then
 		self.targethp = 0
-		self.targetmax = 0
+		self.targethpmax = 0
 		self.afk = false
 		return
 	end

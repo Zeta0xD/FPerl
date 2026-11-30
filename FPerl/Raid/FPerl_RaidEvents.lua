@@ -184,7 +184,7 @@ function FPerl.Raid.RosterWork()
 	if (FPerl_Custom and rconf.enable and FPerl_Custom and cconf and cconf.enable) then
 		FPerl_Custom:UpdateUnits()
 	end
-	if (not IsInRaid() or (not IsInGroup() and rconf.inParty)) then
+	if (not IsInRaid() and not (IsInGroup() and rconf.inParty)) then
 		wipe(Shared.ResArray)
 		wipe(FPerlRoster)
 	end
@@ -325,7 +325,7 @@ end
 function Bus.VARIABLES_LOADED()
 	FPerl.Off("VARIABLES_LOADED", Bus.VARIABLES_LOADED)
 
-	if (not IsInRaid() or (not IsInGroup() and rconf.inParty)) then
+	if (not IsInRaid() and not (IsInGroup() and rconf.inParty)) then
 		Shared.ResArray = { }
 		FPerlRoster = { }
 	else
