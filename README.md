@@ -31,6 +31,7 @@ Changes in each version: https://github.com/Zeta0xD/FPerl/blob/main/CHANGELOG.md
 - Hit indicators (the damage and healing numbers on a frame) show with or without the portrait. The Hit text position option puts them on the portrait's spot or on the name.
 - The Player, Pet and Target frames can each be switched off in General > Frames, which leaves Blizzard's own frame in place. The change takes effect after `/reload`.
 - A layout is a named set of positions and settings. Switch layouts in the options or with `/fperl layout <name>`.
+- General > Look > Whole numbers shows health, power and experience text as whole numbers (2500) instead of short ones (2.5K).
 - Right-drag the minimap button to move it; right-click it for a short menu.
 
 ## Slash commands
@@ -55,7 +56,7 @@ Raid Admin:
 | `/rad auto` | Turns on or off showing the Raid Admin window when you are raid leader or assistant. |
 | `/fpscan` | Opens the Equipment Scan window. |
 
-Equipment Scan checks which raid members wear one item. Paste an item link or item id and press Start. Members in inspect range are read; the others show as out of range, in another zone, or offline and are checked again on the next pass. Report sends the result to the channel you pick (raid by default), Report Player sends one member's result. The window is also in the minimap menu.
+Equipment Scan checks which raid or party members wear one item. Paste an item link or item id and press Start. Members in inspect range are read; the others show as out of range, in another zone, or offline and are checked again on the next pass. Report sends the result to the channel you pick (raid by default), Report Player sends one member's result. The window is also in the minimap menu.
 
 Raid Helper:
 
@@ -80,8 +81,9 @@ Raid Monitor shows cast bars, targets and mana bars of the healing classes (Prie
 
 ## Known issues
 
-- The raid tools have not yet been reviewed for Forever.
+- The raid tools are reviewed for Forever and tested solo and offline, but not yet in a raid.
 - Raid Helper: healer mode, tooltips, and the unit size settings cannot be changed.
+- Raid Monitor: the unit size, tooltip, grow direction and class settings cannot be changed.
 - Raid Helper: a character that saved the assists window as open keeps it open.
 - In a vehicle, a click on the Player frame's name or portrait targets you, not the vehicle.
 
@@ -93,7 +95,7 @@ Open an issue at https://github.com/Zeta0xD/FPerl/issues with what you did, what
 
 F-Perl is built and tested for the Forever client only. `FPerl.ForeverGame` (`FPerl/FPerl_Core.lua`) holds the Forever-only values no API check detects: the surname separator, the playable classes, and the NPC portrait setting for instances. `FPerl.ForeverAPI` (`FPerl/FPerl_Values.lua`) holds the API checks.
 
-The raid tools (`FPerl_RaidAdmin`, `FPerl_RaidHelper`, `FPerl_RaidMonitor`) are not yet reviewed and are not a base to port from.
+The raid tools (`FPerl_RaidAdmin`, `FPerl_RaidHelper`, `FPerl_RaidMonitor`) are reviewed for Forever but not yet tested in a raid.
 
 ## Credits and license
 
