@@ -78,7 +78,7 @@ FPerl_Frame_Backdrop_256_10_1211 = {
 }
 
 FPerl_Raid_Backdrop_16_9_3333 = {
-	bgFile = "Interface\\AddOns\\FPerl_RaidHelper\\Images\\FPerl_FrameBack",
+	bgFile = "Interface\\AddOns\\FPerl\\Images\\FPerl_FrameBack",
 	edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
 	tile = true,
 	tileSize = 16,
@@ -87,7 +87,7 @@ FPerl_Raid_Backdrop_16_9_3333 = {
 }
 
 FPerl_Raid_Backdrop_32_16_3333 = {
-	bgFile = "Interface\\AddOns\\FPerl_RaidHelper\\Images\\FPerl_FrameBack",
+	bgFile = "Interface\\AddOns\\FPerl\\Images\\FPerl_FrameBack",
 	edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
 	tile = true,
 	tileSize = 32,

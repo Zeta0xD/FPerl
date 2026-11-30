@@ -149,8 +149,12 @@ function FPerl.ColourHealthBar(self, partyid)
 	FPerl.SetSmoothBarColor(bar, partyid)
 end
 
--- FPerl.SetValuedText
+-- FPerl.SetValuedText: value/max, whole numbers when conf.wholeNumbers is on
 function FPerl.SetValuedText(self, unitHealth, unitHealthMax, suffix)
+	if (conf.wholeNumbers) then
+		self:SetFormattedText("%d/%d%s", unitHealth, unitHealthMax, suffix or "")
+		return
+	end
 	local hpText, maxText = FPerl.ShortPair(unitHealth, unitHealthMax)
 	self:SetFormattedText("%s/%s%s", hpText, maxText, suffix or "")
 end
@@ -318,7 +322,8 @@ end
 function FPerl.ColourFriendlyUnit(self, partyid)
 	local color
 	-- FPerl.SafeBool turns a secret boolean into the given default
-	if (FPerl.SafeBool(UnitCanAttack("player", partyid), false) and FPerl.SafeBool(UnitIsEnemy("player", partyid), false)) then	-- For dueling
+	-- For dueling
+	if (FPerl.SafeBool(UnitCanAttack("player", partyid), false) and FPerl.SafeBool(UnitIsEnemy("player", partyid), false)) then
 		color = conf.colour.reaction.enemy
 	else
 		if (conf.colour.class) then
@@ -619,7 +624,8 @@ function FPerl.CheckDebuffs(self, unit, resetBorders)
 		return
 	end
 
-	local high = conf.highlightDebuffs.enable or (self == FPerl_Target and conf.target.highlightDebuffs.enable) or (self == FPerl_Focus and conf.focus.highlightDebuffs.enable)
+	local high = conf.highlightDebuffs.enable or (self == FPerl_Target and conf.target.highlightDebuffs.enable)
+		or (self == FPerl_Focus and conf.focus.highlightDebuffs.enable)
 
 	if (resetBorders or not high or not getShow) then
 		-- Reset the frame edges back to normal in case they changed options while debuffed.

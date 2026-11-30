@@ -114,7 +114,7 @@ function xpHigh:TooltipInfo(guid)
 	if (effects) then
 		local str = ""
 		local prefix = FPERL_LOC_STATUSTIP
-		for k,v in pairs(effects) do
+		for k, v in pairs(effects) do
 			local desc = FPERL_LOC_STATUSTIPLIST[k]
 			local c = colours[k]
 			if (desc and c) then

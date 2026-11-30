@@ -509,13 +509,16 @@ function FPerl.UnitUpdatePortrait(self, force)
 		-- If a player moves out of range for a 3D portrait, it will show their proper 2D one.
 		-- NPC 3D models inside instances render blank on Forever (ForeverGame.npcPortrait3DInInstances).
 		-- Player 3D models render in instances.
-		if (self.conf.portrait3D and FPerl.SafeBool(UnitIsVisible(self.partyid), false) and (FPerl.ForeverGame.npcPortrait3DInInstances or not IsInInstance() or FPerl.SafeBool(UnitIsPlayer(self.partyid), false))) then
+		if (self.conf.portrait3D and FPerl.SafeBool(UnitIsVisible(self.partyid), false)
+			and (FPerl.ForeverGame.npcPortrait3DInInstances or not IsInInstance()
+				or FPerl.SafeBool(UnitIsPlayer(self.partyid), false))) then
 			self.portraitFrame.portrait:Hide()
 			local guid = UnitGUID(self.partyid)
 			-- A secret GUID cannot be compared, and that includes the *stored*
 			-- one from a previous secret-identity target, even when the new guid
 			-- is readable. Guard both sides; always refresh if either is unreadable.
-			if (force or not CanAccess(guid) or not CanAccess(self.portraitFrame.portrait3D.guid) or guid ~= self.portraitFrame.portrait3D.guid or not self.portraitFrame.portrait3D:IsShown()) then
+			if (force or not CanAccess(guid) or not CanAccess(self.portraitFrame.portrait3D.guid)
+				or guid ~= self.portraitFrame.portrait3D.guid or not self.portraitFrame.portrait3D:IsShown()) then
 				self.portraitFrame.portrait3D:Show()
 				self.portraitFrame.portrait3D:ClearModel()
 				self.portraitFrame.portrait3D:SetUnit(self.partyid)
@@ -537,13 +540,13 @@ function FPerl.UnitUpdateLevel(self)
 	local readable = CanAccess(level)
 	local color = readable and GetDifficultyColor(level) or colourCurves.levelSecret
 	if (self.levelFrame) then
-		self.levelFrame.text:SetTextColor(color.r,color.g,color.b)
+		self.levelFrame.text:SetTextColor(color.r, color.g, color.b)
 		self.levelFrame.text:SetText(level)
 	elseif (self.nameFrame.level) then
 		if (readable and level == 0) then
 			level = ""
 		end
-		self.nameFrame.level:SetTextColor(color.r,color.g,color.b)
+		self.nameFrame.level:SetTextColor(color.r, color.g, color.b)
 		self.nameFrame.level:SetText(level)
 	end
 end
@@ -561,7 +564,8 @@ function FPerl.UnitOnEnter(self)
 		self.highlight:Select()
 	end
 
-	if (self.statsFrame and self.statsFrame.healthBar and self.statsFrame.healthBar.text and not self.statsFrame.healthBar.text:IsShown()) then
+	if (self.statsFrame and self.statsFrame.healthBar and self.statsFrame.healthBar.text
+		and not self.statsFrame.healthBar.text:IsShown()) then
 		self.hideValues = true
 		self.statsFrame.healthBar.text:Show()
 		if (self.statsFrame.manaBar) then
@@ -706,7 +710,8 @@ function FPerl.SetExpectedAbsorbs(self)
 			if (FPerl.SafeBool(UnitIsAFK(unit), false)) then
 				bar:SetStatusBarColor(0.2, 0.2, 0.2, 0.7)
 			else
-				bar:SetStatusBarColor(conf.colour.bar.absorb.r, conf.colour.bar.absorb.g, conf.colour.bar.absorb.b, conf.colour.bar.absorb.a)
+				bar:SetStatusBarColor(conf.colour.bar.absorb.r, conf.colour.bar.absorb.g, conf.colour.bar.absorb.b,
+					conf.colour.bar.absorb.a)
 			end
 
 			if (bar.SetReverseFill) then
@@ -766,7 +771,8 @@ function FPerl.SetExpectedHealth(self)
 
 		if (IsSecret(amount)) then
 			-- Secret heal amount: the bar is set to UnitHealth(unit, true) against UnitHealthMax.
-			bar:SetStatusBarColor(conf.colour.bar.healprediction.r, conf.colour.bar.healprediction.g, conf.colour.bar.healprediction.b, conf.colour.bar.healprediction.a)
+			bar:SetStatusBarColor(conf.colour.bar.healprediction.r, conf.colour.bar.healprediction.g, conf.colour.bar.healprediction.b,
+				conf.colour.bar.healprediction.a)
 			bar:SetMinMaxValues(0, UnitHealthMax(unit))
 			bar:SetValue(UnitHealth(unit, true))
 			bar:Show()
@@ -781,7 +787,8 @@ function FPerl.SetExpectedHealth(self)
 				return
 			end
 
-			bar:SetStatusBarColor(conf.colour.bar.healprediction.r, conf.colour.bar.healprediction.g, conf.colour.bar.healprediction.b, conf.colour.bar.healprediction.a)
+			bar:SetStatusBarColor(conf.colour.bar.healprediction.r, conf.colour.bar.healprediction.g, conf.colour.bar.healprediction.b,
+				conf.colour.bar.healprediction.a)
 
 			bar:Show()
 			bar:SetMinMaxValues(0, healthMax)
@@ -860,7 +867,7 @@ function FPerl.UnitThreatStatus(self, relative, immediate)
 
 	if (not t) then
 		if (self.threatFrames) then
-			for _,frame in pairs(self.threatFrames) do
+			for _, frame in pairs(self.threatFrames) do
 				frame:SetScript("OnUpdate", nil)
 				frame.current, frame.target = 0, 0
 				frame:Hide()
@@ -871,7 +878,8 @@ function FPerl.UnitThreatStatus(self, relative, immediate)
 		if (self[mode]) then -- If desired parent frame exists
 			-- Once per frame and mode: the `not t` guard above creates it on the first call and every
 			-- later call reuses self.threatFrames[mode]; the frame carries the mode's template.
-			t = CreateFrame("Frame", self:GetName().."Threat"..mode, self[mode], BackdropTemplateMixin and "BackdropTemplate,FPerl_ThreatTemplate"..mode or "FPerl_ThreatTemplate"..mode)
+			t = CreateFrame("Frame", self:GetName().."Threat"..mode, self[mode],
+				BackdropTemplateMixin and "BackdropTemplate,FPerl_ThreatTemplate"..mode or "FPerl_ThreatTemplate"..mode)
 			t:SetAllPoints()
 			self.threatFrames[mode] = t
 		end
@@ -883,7 +891,8 @@ function FPerl.UnitThreatStatus(self, relative, immediate)
 		local _, scaledPercent
 		local one, two
 		-- attack/combat flags for compound units can be secret
-		if (FPerl.SafeBool(UnitAffectingCombat(self.partyid), false) or (relative and FPerl.SafeBool(UnitAffectingCombat(relative), false))) then
+		if (FPerl.SafeBool(UnitAffectingCombat(self.partyid), false)
+			or (relative and FPerl.SafeBool(UnitAffectingCombat(relative), false))) then
 			if (relative and FPerl.SafeBool(UnitCanAttack(relative, self.partyid), false)) then
 				one, two = relative, self.partyid
 			else

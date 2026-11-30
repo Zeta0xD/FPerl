@@ -602,7 +602,8 @@ function FPerl.ArrangeLabelsTick()
 	end
 end
 
--- Finds the frames by walking UIParent's shown frames, then fits their boxes. Run on Labels on, unlock, Edit Mode enter and exit, and roster changes.
+-- Finds the frames by walking UIParent's shown frames, then fits their boxes. Run on Labels on, unlock, Edit Mode enter and exit, and
+-- roster changes.
 function FPerl.ArrangeLabelsUpdate()
 	labelsHide()
 	wipe(labelled)

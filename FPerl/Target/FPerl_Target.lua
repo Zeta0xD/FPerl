@@ -144,9 +144,12 @@ function FPerl.Target.OnLoad(self, partyid)
 	self.time = 0
 
 	FPerl.RegisterHighlight(self.highlight, 3)
-	FPerl.RegisterPerlFrames(self, {self.nameFrame, self.statsFrame, self.levelFrame, self.portraitFrame, self.typeFramePlayer, self.creatureTypeFrame, self.bossFrame, self.cpFrame})
+	FPerl.RegisterPerlFrames(self,
+		{self.nameFrame, self.statsFrame, self.levelFrame, self.portraitFrame, self.typeFramePlayer, self.creatureTypeFrame, self.bossFrame,
+		self.cpFrame})
 
-	self.FlashFrames = {self.portraitFrame, self.nameFrame, self.levelFrame, self.statsFrame, self.bossFrame, self.typeFramePlayer, self.typeFrame}
+	self.FlashFrames = {self.portraitFrame, self.nameFrame, self.levelFrame, self.statsFrame, self.bossFrame, self.typeFramePlayer,
+		self.typeFrame}
 
 	if (FPerl.ArcaneBar.RegisterFrame) then
 		FPerl.ArcaneBar.RegisterFrame(self.nameFrame, partyid)
@@ -285,7 +288,8 @@ local function UpdateClassification(self)
 			self.typeFramePlayer:Hide()
 		end
 
-	elseif (self.conf.level or targetclassification == "rareelite" or targetclassification == "rare" or targetclassification == "elite" or targetclassification == "worldboss") then
+	elseif (self.conf.level or targetclassification == "rareelite" or targetclassification == "rare" or targetclassification == "elite"
+		or targetclassification == "worldboss") then
 		if (self.conf.eliteGfx) then
 			eliteGfx = true
 			if (targetclassification == "worldboss" or targetclassification == "elite") then
@@ -393,7 +397,8 @@ local function UpdateType(self)
 	self.creatureTypeFrame.text:SetText(targettype)
 
 		local classification = UnitClassification(partyid)
-		if (self.conf.classIcon and (SafeBool(UnitIsPlayer(partyid), false) or (CanAccess(classification) and classification == "normal"))) then
+		if (self.conf.classIcon
+			and (SafeBool(UnitIsPlayer(partyid), false) or (CanAccess(classification) and classification == "normal"))) then
 			local LocalClass = UnitClassBase(partyid)
 
 			if (self.conf.classText) then

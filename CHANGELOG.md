@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 (2026-11-29)
+
+- New: General > Look > "Whole numbers" shows health, power and experience text as 2500 instead of 2.5K.
+- New: Raid Admin's Equipment Scan (`/fpscan`, or the minimap menu) shows which raid or party members in inspect range wear an item, and reports the result to raid, officer, guild, party, say or a chat channel.
+- New: `/fpmon` shows or hides the Raid Monitor.
+- Raid Helper: the main tank list takes the raid's main tank and main assist assignments first, then group-finder tank roles, then warriors (not in battlegrounds).
+- Raid Helper: the aggro warning and glow follow the game's threat state and show while a mob is attacking you.
+- Raid Helper: the Assists window is off for new characters and shows only in a group.
+- Raid Admin: roster load moves members into their saved groups (raid leader or assistant, out of combat); a saved player who is not in the raid is replaced by a member of the same class.
+- Raid Admin: Item Check is removed; nothing on Forever answers its queries. Equipment Scan replaces its item check.
+- Raid Monitor: the mana totals are removed; they always showed 100% and 0.
+- Fixed: Raid Helper's tank list after a tank joins during combat, and its tooltips' side of the screen at UI scales other than 1.
+- Fixed: Raid Monitor after a `/reload` in combat, and its row sizes.
+- Fixed: Raid Admin errors from raid members without a name; Roster Text took keyboard focus; roster load matches saved names regardless of case.
+
 ## 1.4.0 (2026-11-20)
 
 - New: F-Perl works with the game's Edit Mode.

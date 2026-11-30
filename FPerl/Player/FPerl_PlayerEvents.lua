@@ -371,7 +371,8 @@ local function SetBitsLayout(self)
 
 	if (pconf.extendPortrait) then
 		local druidBarExtra
-		if ((UnitPowerType(self.partyid) > 0 and not pconf.noDruidBar) and ((FPerl.Player.playerClass == "DRUID") or (FPerl.Player.playerClass == "PRIEST"))) then
+		if ((UnitPowerType(self.partyid) > 0 and not pconf.noDruidBar)
+			and ((FPerl.Player.playerClass == "DRUID") or (FPerl.Player.playerClass == "PRIEST"))) then
 			druidBarExtra = 1
 		else
 			druidBarExtra = 0

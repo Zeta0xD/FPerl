@@ -16,7 +16,8 @@ local perc1F = "%.1f%%"
 -- FPerl.ShortNumber(v, compact, cap)
 -- A readable v becomes an X-Perl ladder string on abs(v), sign kept. The default ladder is the one
 -- of the value and deficit texts; compact is the healer-mode deficit in the percent slot. cap, the
--- max printed beside v, limits the bracket (a v above its max prints in the max's bracket). A secret v goes to AbbreviateNumbers, which accepts one.
+-- max printed beside v, limits the bracket (a v above its max prints in the max's bracket).
+-- A secret v goes to AbbreviateNumbers, which accepts one.
 function FPerl.ShortNumber(v, compact, cap)
 	if (FPerl.IsSecret(v)) then
 		return AbbreviateNumbers(v)
@@ -66,8 +67,12 @@ function FPerl.ShortPair(v, max)
 end
 
 -- FPerl.SetDeficitPair(fs, missing, max, style)
--- Writes -missing/max to fs: the ladder through FPerl.SetValuedText, or style "full" whole numbers.
+-- Writes -missing/max to fs: the ladder through FPerl.SetValuedText, or style "full" (or conf.wholeNumbers)
+-- whole numbers.
 function FPerl.SetDeficitPair(fs, missing, max, style)
+	if (conf.wholeNumbers) then
+		style = "full"
+	end
 	if (FPerl.IsSecret(missing)) then
 		if (style == "full") then
 			fs:SetFormattedText("-%d/%d", missing, max)
@@ -96,8 +101,11 @@ end
 -- FPerl.SetDeficitText(fs, missing, style)
 -- Writes -missing to fs. A secret cannot be concatenated, so the FontString is written here, as
 -- "-%d". Readable: the X-Perl ladder, its compact form (style true) or the whole number (style
--- "full").
+-- "full", or conf.wholeNumbers).
 function FPerl.SetDeficitText(fs, missing, style)
+	if (conf.wholeNumbers) then
+		style = "full"
+	end
 	if (FPerl.IsSecret(missing)) then
 		fs:SetFormattedText("-%d", missing)
 	elseif (style == "full") then

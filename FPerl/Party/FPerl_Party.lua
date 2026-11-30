@@ -75,7 +75,7 @@ function FPerl.Party.EventsOnLoad(self)
 			FPerl.AfterCombat(HideBlizzardPartyFrames)
 			return
 		end
-		
+
 		if (_G.PartyFrame) then
 			FPerl.BlizzFrameDisable(PartyFrame)
 			-- hidden with PartyFrame; only their events need stopping
@@ -219,7 +219,8 @@ local function onAttrChanged(self, name, value)
 			SetFrameArray(self, value)
 			-- names and GUIDs are only compared when readable
 			local currentName, currentGUID = UnitName(value), UnitGUID(value)
-			if (self.partyid ~= value or not CanAccess(currentName) or not CanAccess(currentGUID) or self.lastName ~= currentName or self.lastGUID ~= currentGUID) then
+			if (self.partyid ~= value or not CanAccess(currentName) or not CanAccess(currentGUID) or self.lastName ~= currentName
+				or self.lastGUID ~= currentGUID) then
 				if (conf) then
 					FPerl.Party.UpdateDisplay(self, true)
 				end

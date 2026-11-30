@@ -54,6 +54,7 @@ local APPLY = {
 	["general.look.bgbartex"] = {"bartextures"},
 	["general.look.fat"] = {"party", "partypet", "player", "playerpet", "target", "targettarget"},
 	["general.look.inverse"] = PAINT,
+	["general.look.wholenumbers"] = PAINT,
 	["general.look.fading"] = {},
 	["general.look.fadetime"] = {},
 	["general.look.transparency"] = {"framealpha", "party", "partypet", "player", "raid", "raidpets", "target"},
@@ -333,6 +334,7 @@ check("general.look.fat", "Fat health bars", "Draw the health bars fat.", {path 
 check("general.look.inverse", "Inverse bars", "Bars fill upwards from empty as units get damaged, instead of emptying from full.", {path = "bar.inverse"})
 check("general.look.fading", "Fading bars", "Health and mana bars fade away the portion of lost health and mana.", {path = "bar.fading"})
 slider("general.look.fadetime", "Fade time", "The speed of the fading bars.", {path = "bar.fadeTime", min = 0.2, max = 2, step = 0.1})
+check("general.look.wholenumbers", "Whole numbers", "Health, power and experience text shows whole numbers (2500) instead of short ones (2.5K).", {path = "wholeNumbers"})
 slider("general.look.transparency", "Frame transparency", "The transparency of the frames.", {path = "transparency.frame", min = 0, max = 1, step = 0.01, percent = true})
 slider("general.look.texttransparency", "Text transparency", "The transparency of the text.", {path = "transparency.text", min = 0, max = 1, step = 0.01, percent = true})
 colour("general.look.background", "Background colour", "The colour and transparency of all frame backgrounds.", {path = "colour.frame"})
@@ -445,8 +447,8 @@ dropdown("general.highlights.debuff", "Debuff highlight", "Highlight units that 
 	},
 })
 check("general.highlights.curable", "Only curable", "Only highlight debuffs when it is something you can cure.", {path = "highlightDebuffs.class"})
-check("general.highlights.aggro", "Aggro glow", "Highlight units with a red border if they have aggro. Requires Raid Helper's Target Counter to be loaded and enabled.", {path = "highlight.AGGRO"})
-check("general.highlights.aggrowarning", "Aggro warning text", "Show the large \"- AGGRO -\" text when a mob targets you or your pet. Requires Raid Helper to be loaded.", {get = FPerl.SettingsGetAggroWarning, set = FPerl.SettingsSetAggroWarning, apply = {}})
+check("general.highlights.aggro", "Aggro glow", "Highlight units with a red border while a mob is attacking them. Requires Raid Helper to be loaded.", {path = "highlight.AGGRO"})
+check("general.highlights.aggrowarning", "Aggro warning text", "Show the large \"- AGGRO -\" text while a mob is attacking you or your pet. Requires Raid Helper to be loaded.", {get = FPerl.SettingsGetAggroWarning, set = FPerl.SettingsSetAggroWarning, apply = {}})
 check("general.highlights.target", "Target glow", "Indicate your target on the frames.", {path = "highlightSelection"})
 check("general.highlights.heal", "Incoming heal glow", "Highlight units that are being healed in green.", {path = "highlight.HEAL"})
 check("general.highlights.hots", "HoTs", "Highlight units with a blue border that have your heal over time spells.", {path = "highlight.HOT"})

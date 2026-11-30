@@ -361,7 +361,7 @@
 							</OnMouseDown>
 						</Scripts>
 						<ScrollChild>
-							<EditBox name="$parenttext" multiLine="true" letters="1000" autoFocus="false">
+							<EditBox name="$parenttext" multiLine="true" autoFocus="false">
 								<Size>
 									<AbsDimension x="200" y="2000"/>
 							</Size>

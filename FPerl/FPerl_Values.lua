@@ -54,7 +54,8 @@ local HasBooleanCurves = C_CurveUtil ~= nil and type(C_CurveUtil.EvaluateColorVa
 local HasAuraAPI = C_UnitAuras ~= nil and type(C_UnitAuras.GetUnitAuras) == "function"
 -- Asks the client whether it knows the template name, rather than assuming
 -- from an interface or version number.
-local HasAuraContainer = C_XMLUtil ~= nil and type(C_XMLUtil.GetTemplateInfo) == "function" and C_XMLUtil.GetTemplateInfo("CustomAuraContainerTemplate") ~= nil
+local HasAuraContainer = C_XMLUtil ~= nil and type(C_XMLUtil.GetTemplateInfo) == "function"
+	and C_XMLUtil.GetTemplateInfo("CustomAuraContainerTemplate") ~= nil
 
 -- FPerl.SafeBool(v, default)
 -- A boolean that may be secret cannot be tested or combined; return default then
@@ -150,7 +151,8 @@ function FPerl.UnitAuraByIndex(unit, index, filter)
 	if (not aura) then
 		return nil
 	end
-	return aura.name, aura.icon, aura.applications, aura.dispelName, aura.duration, aura.expirationTime, aura.sourceUnit, aura.isStealable, aura.nameplateShowPersonal, aura.spellId, aura.auraInstanceID, aura.isFromPlayerOrPlayerPet
+	return aura.name, aura.icon, aura.applications, aura.dispelName, aura.duration, aura.expirationTime, aura.sourceUnit, aura.isStealable,
+		aura.nameplateShowPersonal, aura.spellId, aura.auraInstanceID, aura.isFromPlayerOrPlayerPet
 end
 
 -- FPerl.SafeSetWidthFromText(frame, textObject, padding, fallbackWidth)

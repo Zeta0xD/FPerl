@@ -16,7 +16,8 @@ local FRAMES = {
 	FPerl_TargetTargetTarget = {"Target", "Target's target's target", "Target of target of target"},
 	FPerl_Focus = {"Focus", "Focus"}, FPerl_FocusTarget = {"Focus", "Focus target", "Focus target"},
 }
-local ORDER = {"FPerl_Player", "FPerl_Player_Pet", "FPerl_PetTarget", "FPerl_Target", "FPerl_TargetTarget", "FPerl_TargetTargetTarget", "FPerl_Focus", "FPerl_FocusTarget"}
+local ORDER = {"FPerl_Player", "FPerl_Player_Pet", "FPerl_PetTarget", "FPerl_Target", "FPerl_TargetTarget", "FPerl_TargetTargetTarget",
+	"FPerl_Focus", "FPerl_FocusTarget"}
 for i = 1, 5 do
 	FRAMES["FPerl_party" .. i], FRAMES["FPerl_partypet" .. i] = {"Party", "Party"}, {"Party", "Party pets", "Party pets"}
 	ORDER[#ORDER + 1] = "FPerl_party" .. i

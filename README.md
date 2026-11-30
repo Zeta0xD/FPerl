@@ -51,31 +51,38 @@ Raid Admin:
 |---|---|
 | `/rad` or `/fpadmin` | Opens the Raid Admin window. |
 | `/rad save [name]` | Saves the raid's group arrangement under that name (the game time if no name is given). |
-| `/rad load <name>` | Moves raid members back into the groups of that saved arrangement. |
+| `/rad load <name>` | Moves raid members back into the groups of that saved arrangement, one move at a time. A saved player who is not in the raid gives the place to a member of the same class who was not saved. Needs raid leader or assistant, and no combat. |
 | `/rad auto` | Turns on or off showing the Raid Admin window when you are raid leader or assistant. |
-| `/raitem <item>` or `/fpitem <item>` | Asks the raid who carries that item. |
-| `/radur` | Asks the raid for equipment durability. |
-| `/raresist` or `/raresists` | Asks the raid for resistances. |
-| `/rareg` | Asks the raid for reagents. |
+| `/fpscan` | Opens the Equipment Scan window. |
 
-The `/raitem`, `/radur`, `/raresist` and `/rareg` checks open the Item Check window; raid members reply when their raid addon answers CT_RaidAssist queries.
+Equipment Scan checks which raid members wear one item. Paste an item link or item id and press Start. Members in inspect range are read; the others show as out of range, in another zone, or offline and are checked again on the next pass. Report sends the result to the channel you pick (raid by default), Report Player sends one member's result. The window is also in the minimap menu.
 
 Raid Helper:
 
 | Command | What it does |
 |---|---|
-| `/fphelper assists` | Opens the assists view. |
+| `/fphelper assists` | Opens the assists view. It shows only while you are in a group, and is off until you open it. |
 | `/fphelper raid` | Opens the Raid Helper (main tank targets). |
 | `/fphelper alpha raid <value>` | Sets the transparency of the Raid Helper window. |
 | `/fphelper alpha assists <value>` | Sets the transparency of the assists view. |
-| `/fphelper ctra` | Turns on or off the use of CT_RaidAssist main tank targets. |
 
-Subcommands can be shortened: `/fphelper as` is `/fphelper assists`. Raid Monitor has no slash command.
+Subcommands can be shortened: `/fphelper as` is `/fphelper assists`.
+
+The Raid Helper main tank list takes its tanks from the raid's main tank and main assist assignments. With none assigned it uses players with the tank role from the group finder, and with none of those it lists every warrior. The warrior list is not used in a battleground. The "- AGGRO -" warning and the red aggro border on frames follow the game's threat state: they show while a mob attacks you, your pet, or the unit.
+
+Raid Monitor:
+
+| Command | What it does |
+|---|---|
+| `/fpmon` | Shows or hides the Raid Monitor. Outside a raid it turns the monitor on for the next raid. |
+
+Raid Monitor shows cast bars, targets and mana bars of the healing classes (Priest, Druid, Shaman, Paladin). Right-click a member to cast Innervate as a druid or Mana Tide Totem as a shaman. It also opens from the minimap menu.
 
 ## Known issues
 
 - The raid tools have not yet been reviewed for Forever.
-- Raid Helper: healer mode cannot be turned on.
+- Raid Helper: healer mode, tooltips, and the unit size settings cannot be changed.
+- Raid Helper: a character that saved the assists window as open keeps it open.
 - In a vehicle, a click on the Player frame's name or portrait targets you, not the vehicle.
 
 ## Reporting bugs

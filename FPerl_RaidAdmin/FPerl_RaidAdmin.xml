@@ -104,7 +104,6 @@
 			<OnEnter>
 				FPerl_AdminFrame:Expand()
 			</OnEnter>
-			<OnUpdate>FPerl.RaidAdmin.AdminOnUpdate(self, elapsed)</OnUpdate>
 			<OnDragStart>
 				if (not FPerlRaidAdminDB.Pinned or (IsAltKeyDown() and IsControlKeyDown() and IsShiftKeyDown())) then
 					FPerl_AdminFrameAnchor:StartMoving()
@@ -215,11 +214,11 @@
 						<Anchors>
 							<Anchor point="RIGHT" relativeTo="$parent_Pin" relativePoint="LEFT"/>
 						</Anchors>
-						<NormalTexture file="Interface\Addons\FPerl_RaidHelper\Images\FPerl_Bits">
+						<NormalTexture file="Interface\Addons\FPerl\Images\FPerl_Bits">
 							<TexCoords left="0.375" right="0.5" top="0.0" bottom="0.125"/>
 						</NormalTexture>
 
-						<PushedTexture file="Interface\Addons\FPerl_RaidHelper\Images\FPerl_Bits">
+						<PushedTexture file="Interface\Addons\FPerl\Images\FPerl_Bits">
 							<TexCoords left="0.375" right="0.5" top="0.125" bottom="0.25"/>
 						</PushedTexture>
 
@@ -286,7 +285,7 @@
 							end
 						end
 
-						if (UnitIsGroupLeader("player") and FPerl_AdminFrame.Valid and not InCombatLockdown()) then
+						if (FPerl_AdminFrame.Valid and FPerl.RaidAdmin.CanMoveMembers()) then
 							FPerl_AdminFrame_Controls_LoadRoster:Enable()
 						else
 							FPerl_AdminFrame_Controls_LoadRoster:Disable()

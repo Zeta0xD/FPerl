@@ -211,7 +211,8 @@ local function store(e, v)
 		local o = e.options[v]
 		if (o) then write(e.path, o[1]) end
 	end
-	-- e.also: further paths written with the value. Refresh only on a change: a colour drag stores every step, and refreshing the whole panel each step lags the game
+	-- e.also: further paths written with the value. Refresh only on a change: a colour drag stores every step, and refreshing the whole
+	-- panel each step lags the game
 	if (e.also) then
 		local changed
 		for path, v in pairs(e.also) do
@@ -334,7 +335,9 @@ local function sharedTip(e)
 		for i, fl in ipairs(FPerl.SettingsFrames) do
 			if (e.each[fl] and ticked(mask, i)) then
 				if (fl ~= first and not sameValue(frameForm(e, fl, FPerl.layout), shown)) then differ[#differ + 1] = fl end
-				if (e.type == "dropdown" and shown and not indexOfChoice(rowById(e.each[fl]), toFrame(e, fl, shown))) then skipped[#skipped + 1] = fl end
+				if (e.type == "dropdown" and shown and not indexOfChoice(rowById(e.each[fl]), toFrame(e, fl, shown))) then
+					skipped[#skipped + 1] = fl
+				end
 			end
 		end
 		local text = e.tip

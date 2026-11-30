@@ -3,14 +3,28 @@
 
 FPerl.DefaultPoints.FPerl_RaidMonitor_Anchor = {{"CENTER", "UIParent", "CENTER", 0, 0}}
 
+-- FPerl.RaidMonitor.Enable(on): on is 1 or false; SetFrameSizes shows the monitor only in a raid and defers in combat
+function FPerl.RaidMonitor.Enable(on)
+	FPerlRaidMonitorDB.enabled = on
+	FPerl_RaidMonitor_Frame:SetFrameSizes()
+end
+
 tinsert(FPerl.MinimapEntries, {
 	text = FPERL_MINIMENU_CASTMON,
 	shown = function() return FPerl_RaidMonitor_Frame and not FPerl_RaidMonitor_Frame:IsShown() end,
-	func = function()
-		FPerlRaidMonitorDB.enabled = 1
-		FPerl_RaidMonitor_Frame:SetFrameSizes()
-	end,
+	func = function() FPerl.RaidMonitor.Enable(1) end,
 })
+
+-- SlashCmdList.FPERLMON(): /fpmon toggles the monitor in a raid; outside one it enables it for the next raid
+SlashCmdList["FPERLMON"] = function()
+	if (not IsInRaid()) then
+		FPerl.RaidMonitor.Enable(1)
+		DEFAULT_CHAT_FRAME:AddMessage(FPERL_RAID_MONITOR_RAIDONLY)
+	else
+		FPerl.RaidMonitor.Enable(not FPerl_RaidMonitor_Frame:IsShown() and 1)
+	end
+end
+SLASH_FPERLMON1 = "/fpmon"
 
 local cast
 local MonUnits = {}			-- Fixed list of all monitor units
@@ -19,14 +33,6 @@ FPerlRaidMonitorDB = {}
 local config = FPerlRaidMonitorDB
 
 local GetNumGroupMembers = GetNumGroupMembers
-local GetNumSubgroupMembers = GetNumSubgroupMembers
-
-FPERL_RAIDMON_UNIT_WIDTH_MIN = 50
-FPERL_RAIDMON_UNIT_WIDTH_MAX = 150
-FPERL_RAIDMON_UNIT_HEIGHT_MIN = 9
-FPERL_RAIDMON_UNIT_HEIGHT_MAX = 20
-FPERL_RAIDMON_TARGET_WIDTH_MIN = 50
-FPERL_RAIDMON_TARGET_WIDTH_MAX = 150
 
 local castColours = {
 	main    = {r = 1.0, g = 0.7, b = 0.0},
@@ -100,10 +106,7 @@ local function CastBar_OnUpdate(self)
 	elseif (self.channeling) then
 		local time = GetTime()
 		if (time >= self.endTime) then
-			self.channeling = nil
-
-			self.holdTime = 0
-			self.fadeOut = 1
+			FPerl.RaidMonitor.ChannelDone(self)
 			return
 		end
 		local barValue = self.startTime + (self.endTime - time)
@@ -218,7 +221,7 @@ local function UpdateUnit(self)
 		end
 
 		local _, class = UnitClass(id)
-		if (class) then
+		if (class and FPerl.CanAccess(class)) then
 			local c = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS)[class]
 			if (c) then
 				self.bar.name:SetTextColor(c.r, c.g, c.b)
@@ -317,174 +320,30 @@ function FPerl.RaidMonitor.Init(self)
 	-- cast:DoButtons
 	function cast:DoButtons(disable)
 		if (disable or InCombatLockdown()) then
-			self.Buttons.Totals:Disable()
 			self.Buttons.Close:Disable()
 			self.corner:EnableMouse(false)
 		else
-			self.Buttons.Totals:Enable()
 			self.Buttons.Close:Enable()
 			self.corner:EnableMouse(true)
 		end
 
 		self.Buttons.Pin:SetButtonTex()
-		self.Buttons.Totals:SetButtonTex()
 	end
 
 	-- cast:GROUP_ROSTER_UPDATE
 	function cast:GROUP_ROSTER_UPDATE()
+		if (not config.classes) then
+			return		-- config is still the placeholder until PLAYER_ENTERING_WORLD
+		end
 		self:SetFrameSizes()
 
 		if (self:IsShown()) then
 			UpdateAllUnits()
 		end
-
-		if (self:IsShown() and config.Totals) then
-			if (not self.doneHealth) then
-				self:HealthTotals()
-			end
-
-			if (not self.doneMana) then
-				self:ManaTotals()
-			end
-		end
 	end
 
-	-- cast:ManaTotals
-	function cast:ManaTotals()
-		self.doneMana = true
-
-		local manaTotal, count, manaHigh, manaLow, allTotal = 0, 0, 0, 0, 0
-		for i = 1, GetNumGroupMembers() do
-			local v = self.area:GetAttribute("child"..i)
-			if (not v) then
-				break
-			end
-			if (v.powerType == 0 and v:IsShown()) then
-				local unit = v:GetAttribute("unit")
-				-- secret power is left out of the totals
-				if (UnitIsConnected(unit) and not FPerl.SafeBool(UnitIsDeadOrGhost(unit), false) and FPerl.CanAccess(v.mana) and FPerl.CanAccess(v.manaMax)) then
-					local perc
-					if (v.manaMax == 0) then
-						perc = 0
-					else
-						perc = 100 / v.manaMax * v.mana
-					end
-
-					if (perc >= config.HighMana) then
-						manaHigh = manaHigh + 1
-					end
-
-					if (perc <= config.LowMana) then
-						manaLow = manaLow + 1
-					end
-
-					manaTotal = manaTotal + perc
-					count = count + 1
-				end
-			end
-			allTotal = allTotal + 1
-		end
-
-		if (count == 0) then
-			manaHigh = 0
-			manaLow = 0
-			manaTotal = 100
-			count = 1
-		end
-
-		manaTotal = manaTotal / count
-
-		local st = self.totals
-		st.RaidMana:SetValue(manaTotal)
-		st.HighMana:SetMinMaxValues(0, count)
-		st.HighMana:SetValue(manaHigh)
-		st.LowMana:SetMinMaxValues(0, count)
-		st.LowMana:SetValue(manaLow)
-
-		st.RaidMana.name:SetFormattedText("%d%%", manaTotal)
-		st.HighMana.name:SetText(manaHigh)
-		st.LowMana.name:SetText(manaLow)
-
-		ScaleBarColour(st.RaidMana, manaTotal / 100, "rbg")
-		ScaleBarColour(st.HighMana, manaHigh / count, "rbg")
-		ScaleBarColour(st.LowMana, 1 - (manaLow / count), "rbg")
-	end
-
-	-- cast:HealthTotals()
-	function cast:HealthTotals()
-		self.doneHealth = true
-
-		local totalHealth = 0
-		local total = 0
-		if (IsInRaid()) then--actually check if we are in a raid
-			for i = 1, GetNumGroupMembers() do
-				local id = "raid"..i
-				-- units with secret health are left out of the total
-				if (UnitIsConnected(id) and FPerl.CanAccess(UnitHealth(id)) and FPerl.CanAccess(UnitHealthMax(id))) then
-					local hp, hpMax = UnitIsGhost(id) and 1 or (UnitIsDead(id) and 0 or UnitHealth(id)), UnitHealthMax(id)
-					-- a maximum of 0 would divide by zero
-					local percent
-					if (UnitIsDeadOrGhost(id) or (hp == 0 and hpMax == 0)) then--They are dead
-						percent = 0
-					elseif (hp > 0 and hpMax == 0) then --They have more than 0 HP, so they are alive and the 0 maximum is wrong: show full.
-						percent = 1
-					else
-						percent = hp / hpMax
-					end
-					totalHealth = totalHealth + (100 * percent)
-					total = total + 1
-				end
-			end
-		elseif (GetNumSubgroupMembers() > 0) then--if not a raid see if it's a party
-			for i = 1, GetNumSubgroupMembers() do
-				local id = "party"..i
-				if (UnitIsConnected(id) and FPerl.CanAccess(UnitHealth(id)) and FPerl.CanAccess(UnitHealthMax(id))) then
-					local hp, hpMax = UnitIsGhost(id) and 1 or (UnitIsDead(id) and 0 or UnitHealth(id)), UnitHealthMax(id)
-					-- a maximum of 0 would divide by zero
-					local percent
-					if (UnitIsDeadOrGhost(id) or (hp == 0 and hpMax == 0)) then--They are dead
-						percent = 0
-					elseif (hp > 0 and hpMax == 0) then --They have more than 0 HP, so they are alive and the 0 maximum is wrong: show full.
-						percent = 1
-					else
-						percent = hp / hpMax
-					end
-					totalHealth = totalHealth + (100 * percent)
-					total = total + 1
-				end
-			end
-			--GetNumSubgroupMembers() doesn't return player, unlike GetNumGroupMembers which does, so we have to manually add player in for 5 mans
-			local hp, hpMax = UnitHealth("player"), UnitHealthMax("player")
-			if (FPerl.CanAccess(hp) and FPerl.CanAccess(hpMax)) then
-				hp = UnitIsGhost("player") and 1 or (UnitIsDead("player") and 0 or hp)
-				-- a maximum of 0 would divide by zero
-				local percent
-				if (UnitIsDeadOrGhost("player") or (hp == 0 and hpMax == 0)) then--They are dead
-					percent = 0
-				elseif (hp > 0 and hpMax == 0) then --They have more than 0 HP, so they are alive and the 0 maximum is wrong: show full.
-					percent = 1
-				else
-					percent = hp / hpMax
-				end
-				totalHealth = totalHealth + (100 * percent)
-				total = total + 1
-			end
-		end
-		if (totalHealth ~= 0 and total ~= 0) then--Make sure neither is 0, if they are don't bother division, no one is alive.
-			totalHealth = totalHealth / total
-		end
-
-		self.totals.RaidHealth:SetValue(totalHealth)
-		self.totals.RaidHealth.name:SetFormattedText("%d%%", totalHealth)
-		if (totalHealth ~= 0) then
-			ScaleBarColour(self.totals.RaidHealth, totalHealth / 100)
-		else--don't divide 0 by 100, if total health is 0 then that's all we need to put in.
-			ScaleBarColour(self.totals.RaidHealth, 0)
-		end
-	end
-
-	-- cast:UNIT_MANA
-	function cast:UNIT_MANA(unit)
+	-- UpdatePower(self, unit): UNIT_POWER_FREQUENT and UNIT_MAXPOWER
+	local function UpdatePower(self, unit)
 		if (not unit or not strfind(unit, "^raid%d+$")) then
 			return
 		end
@@ -499,80 +358,11 @@ function FPerl.RaidMonitor.Init(self)
 				if (FPerl.CanAccess(u.mana) and FPerl.CanAccess(u.manaMax) and u.manaMax > 0) then
 					ScaleBarColour(u.bar, u.mana / u.manaMax, "rbg")
 				end
-				self.doneMana = false
-
-				if ((self.lastManaUpdate or 0) >= GetTime()) then
-					return
-				end
-
-				if (config.Totals and self:IsShown()) then
-					self:ManaTotals()
-					self.lastManaUpdate = GetTime()
-				end
 			end
 		end
 	end
-
-	-- cast:UNIT_POWER_FREQUENT
-	function cast:UNIT_POWER_FREQUENT(unit)
-		if (not unit or not strfind(unit, "^raid%d+$")) then
-			return
-		end
-		local u = TableUnits[unit]
-		if (u) then
-			local id = SecureButton_GetUnit(u)
-			if (id) then
-				u.powerType = UnitPowerType(id)
-				u.mana, u.manaMax = UnitPower(id), UnitPowerMax(id)
-				u.bar:SetMinMaxValues(0, u.manaMax)
-				u.bar:SetValue(u.mana)
-				if (FPerl.CanAccess(u.mana) and FPerl.CanAccess(u.manaMax) and u.manaMax > 0) then
-					ScaleBarColour(u.bar, u.mana / u.manaMax, "rbg")
-				end
-				self.doneMana = false
-
-				if ((self.lastManaUpdate or 0) >= GetTime()) then
-					return
-				end
-
-				if (config.Totals and self:IsShown()) then
-					self:ManaTotals()
-					self.lastManaUpdate = GetTime()
-				end
-			end
-		end
-	end
-
-	-- cast:UNIT_MAXPOWER
-	function cast:UNIT_MAXPOWER(unit)
-		if (not unit or not strfind(unit, "^raid%d+$")) then
-			return
-		end
-		local u = TableUnits[unit]
-		if (u) then
-			local id = SecureButton_GetUnit(u)
-			if (id) then
-				u.powerType = UnitPowerType(id)
-				u.mana, u.manaMax = UnitPower(id), UnitPowerMax(id)
-				u.bar:SetMinMaxValues(0, u.manaMax)
-				u.bar:SetValue(u.mana)
-				if (FPerl.CanAccess(u.mana) and FPerl.CanAccess(u.manaMax) and u.manaMax > 0) then
-					ScaleBarColour(u.bar, u.mana / u.manaMax, "rbg")
-				end
-				self.doneMana = false
-
-				if ((self.lastManaUpdate or 0) >= GetTime()) then
-					return
-				end
-
-				if (config.Totals and self:IsShown()) then
-					self:ManaTotals()
-					self.lastManaUpdate = GetTime()
-				end
-			end
-		end
-	end
-
+	cast.UNIT_POWER_FREQUENT = UpdatePower
+	cast.UNIT_MAXPOWER = UpdatePower
 
 	-- cast:PLAYER_REGEN_DISABLED
 	function cast:PLAYER_REGEN_DISABLED()
@@ -592,6 +382,12 @@ function FPerl.RaidMonitor.Init(self)
 		self:DoButtons()
 		self:SetupAlpha()
 
+		-- The header is protected: set it up now, or after combat
+		FPerl.AfterCombat(self.SetupHeader, self)
+	end
+
+	-- cast:SetupHeader
+	function cast:SetupHeader()
 		self.area:UnregisterEvent("UNIT_NAME_UPDATE")
 
 		self.area = _G[self:GetName().."Area"]
@@ -610,8 +406,7 @@ function FPerl.RaidMonitor.Init(self)
 		self.area:SetAttribute("groupingOrder", "PRIEST,DRUID,SHAMAN,PALADIN,MAGE,WARLOCK,HUNTER,ROGUE,WARRIOR")
 
 		self:SetAttribute("type", "target")
-		self:SetAttribute("initial-height", config.UnitHeight)
-		self:SetAttribute("initial-width", config.UnitWidth)
+		self.area:SetAttribute("initialConfigFunction", format("self:SetWidth(%d) self:SetHeight(%d)", config.UnitWidth, config.UnitHeight))
 
 		local classes = {}
 		for k, v in pairs(config.classes) do
@@ -659,43 +454,12 @@ function FPerl.RaidMonitor.Init(self)
 			return
 		end
 
-		self.doneHealth = nil
 		local bar = self:GetTarget(unit)
 		if (bar and bar:IsShown()) then
 			UpdateTarget(bar)
 		end
-
-		if ((self.lastHealthUpdate or 0) >= GetTime()) then
-			return
-		end
-
-		if (config.Totals and self:IsShown()) then
-			self:HealthTotals()
-			self.lastHealthUpdate = GetTime()
-		end
 	end
-
-	-- cast:UNIT_MAXHEALTH
-	function cast:UNIT_MAXHEALTH(unit)
-		if (not unit or not strfind(unit, "^raid%d+$")) then
-			return
-		end
-
-		self.doneHealth = nil
-		local bar = self:GetTarget(unit)
-		if (bar and bar:IsShown()) then
-			UpdateTarget(bar)
-		end
-
-		if ((self.lastHealthUpdate or 0) >= GetTime()) then
-			return
-		end
-
-		if (config.Totals and self:IsShown()) then
-			self:HealthTotals()
-			self.lastHealthUpdate = GetTime()
-		end
-	end
+	cast.UNIT_MAXHEALTH = cast.UNIT_HEALTH
 
 	-- cast:OnUpdate
 	function cast:OnUpdate(elapsed)
@@ -730,19 +494,9 @@ function FPerl.RaidMonitor.Init(self)
 		DefaultVar("UnitHeight", 12)
 		DefaultVar("TargetWidth", 80)
 
-		DefaultVar("LowMana", 20)
-		DefaultVar("HighMana", 80)
-
 		DefaultVar("Tooltips", 1)
-		DefaultVar("Scale", 1)
 		DefaultVar("Alpha", 1)
 		DefaultVar("BackgroundAlpha", 0.8)
-	end
-
-
-	-- cast:Init
-	function cast:Init()
-		self:PLAYER_ENTERING_WORLD()
 	end
 
 	-- cast:GetTarget
@@ -755,33 +509,11 @@ function FPerl.RaidMonitor.Init(self)
 		end
 	end
 
-	-- cast:SetUnitSizes
-	function cast:SetUnitSizes()
-		if (InCombatLockdown()) then
-			FPerl.AfterCombat(cast.SetUnitSizes, self)
-			return
-		end
-
-		local unitWidth = config.UnitWidth
-		local unitHeight = config.UnitHeight
-		local targetWidth = config.TargetWidth
-
-		self.area:SetWidth(unitWidth)
-
-		for k, v in pairs(MonUnits) do
-			v:SetWidth(unitWidth)
-			v:SetHeight(unitHeight)
-			v.target:SetWidth(targetWidth)
-			v.target:SetHeight(unitHeight)
-		end
-	end
-
 	-- cast:EnableDisable()
 	function cast:EnableDisable()
 		local events = {
 			"UNIT_POWER_FREQUENT",
 			"UNIT_MAXPOWER",
-			"UNIT_MANA",
 			"UNIT_HEALTH",
 			"UNIT_MAXHEALTH",
 			"UNIT_TARGET",
@@ -819,6 +551,9 @@ function FPerl.RaidMonitor.Init(self)
 
 	-- cast:SetFrameSizes
 	function cast:SetFrameSizes()
+		if (not config.classes) then
+			return
+		end
 		if (InCombatLockdown()) then
 			FPerl.AfterCombat(cast.SetFrameSizes, self)
 			return
@@ -827,7 +562,7 @@ function FPerl.RaidMonitor.Init(self)
 		local count = 0
 		for i = 1, GetNumGroupMembers() do
 			local _, class = UnitClass("raid"..i)
-			if (config.classes[class]) then
+			if (FPerl.CanAccess(class) and config.classes[class]) then
 				count = count + 1
 			end
 		end
@@ -835,62 +570,32 @@ function FPerl.RaidMonitor.Init(self)
 		self.area:SetHeight(config.UnitHeight * count)
 		self:SetWidth(config.UnitWidth + config.TargetWidth + 8)
 
-		local h = config.UnitHeight * count + 20
-		if (config.Totals) then
-			self:SetHeight(h + 52)
-			self.totals:Show()
-		else
-			self:SetHeight(h)
-			self.totals:Hide()
-		end
+		self:SetHeight(config.UnitHeight * count + 20)
 
 		FPerl.RegisterScalableFrame(self, FPerl_RaidMonitor_Anchor, nil, nil, config.GrowUp)
 
 		self:ClearAllPoints()
 		self.area:ClearAllPoints()
 		self.titleBar:ClearAllPoints()
-		self.totals:ClearAllPoints()
-		self.totals.sep:ClearAllPoints()
 		if (config.GrowUp) then
 			FPerl.SwitchAnchor(FPerl_RaidMonitor_Anchor, "BOTTOMLEFT")
 			self:SetPoint("BOTTOMLEFT", 0, 0)
 			self.titleBar:SetPoint("BOTTOMLEFT", 3, 3)
 			self.titleBar:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", -3, 13)
 			self.area:SetPoint("BOTTOMLEFT", 4, 15)
-			self.totals:SetPoint("BOTTOMLEFT", self.area, "TOPLEFT", 0, 6)
-			self.totals:SetPoint("TOPRIGHT", -4, -4)
-			self.totals.sep:SetPoint("TOPLEFT", self.totals, "BOTTOMLEFT", 0, -1)
-			self.totals.sep:SetPoint("BOTTOMRIGHT", self.totals, "BOTTOMRIGHT", 0, -5)
 		else
 			FPerl.SwitchAnchor(FPerl_RaidMonitor_Anchor, "TOPLEFT")
 			self:SetPoint("TOPLEFT", 0, 0)
 			self.titleBar:SetPoint("TOPLEFT", 3, -3)
 			self.titleBar:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", -3, -13)
 			self.area:SetPoint("TOPLEFT", 4, -15)
-			self.totals:SetPoint("TOPLEFT", self.area, "BOTTOMLEFT", 0, -6)
-			self.totals:SetPoint("BOTTOMRIGHT", -4, 4)
-			self.totals.sep:SetPoint("BOTTOMLEFT", self.totals, "TOPLEFT", 0, 1)
-			self.totals.sep:SetPoint("TOPRIGHT", self.totals, "TOPRIGHT", 0, 5)
 		end
 
 		if (count > 0 and config.enabled == 1) then
-			if (not self:IsShown()) then
-				self.doneHealth = nil
-				self:Show()
-			end
+			self:Show()
 			self.area:Show()
 		else
 			self:Hide()
-		end
-
-		if (self:IsShown() and config.Totals) then
-			if (not self.doneHealth) then
-				self:HealthTotals()
-			end
-
-			if (not self.doneMana) then
-				self:ManaTotals()
-			end
 		end
 
 		self:EnableDisable()

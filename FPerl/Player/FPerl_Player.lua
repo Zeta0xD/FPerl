@@ -105,7 +105,7 @@ function FPerl.Player.OnLoad(self)
 	FPerl.RegisterHighlight(self.highlight, 3)
 
 	local perlframes = {self.nameFrame, self.statsFrame, self.levelFrame, self.portraitFrame, self.groupFrame}
-	self.FlashFrames = {self.portraitFrame, self.nameFrame,self.levelFrame, self.statsFrame}
+	self.FlashFrames = {self.portraitFrame, self.nameFrame, self.levelFrame, self.statsFrame}
 	FPerl.RegisterPerlFrames(self, perlframes)
 
 	FPerl.RegisterOptionChanger(FPerl.Player.SetBits, self, "player")
@@ -267,7 +267,8 @@ local function UpdateRep(self)
 				max = 42000
 			end
 
-			if ((factionID == 1733 or factionID == 1736 or factionID == 1737 or factionID == 1738 or factionID == 1739 or factionID == 1740 or factionID == 1741) and min == 20000 and max == 21000 and value == 20000) then
+			if ((factionID == 1733 or factionID == 1736 or factionID == 1737 or factionID == 1738 or factionID == 1739 or factionID == 1740
+				or factionID == 1741) and min == 20000 and max == 21000 and value == 20000) then
 				min = 21000
 				value = 21000
 			end
@@ -458,7 +459,8 @@ end
 -- ApplyStatsHeight: protected; reads the bar state when it runs
 local function ApplyStatsHeight(self)
 	local druidBar = self.statsFrame.druidBar
-	self.statsFrame:SetHeight(40 + ((((druidBar and druidBar:IsShown()) and 1 or 0) + (pconf.repBar and 1 or 0) + (pconf.xpBar and 1 or 0)) * 10))
+	self.statsFrame:SetHeight(40 + ((((druidBar and druidBar:IsShown()) and 1 or 0) + (pconf.repBar and 1 or 0)
+		+ (pconf.xpBar and 1 or 0)) * 10))
 end
 
 -- FPerl.Player.DruidBarUpdate
@@ -483,7 +485,8 @@ function FPerl.Player.DruidBarUpdate(self)
 	druidBar.text:SetFormattedText("%d/%d", currMana, barMax)
 	druidBar.percent:SetFormattedText(percD, GetPowerPercent("player", 0))
 
-	if ((FPerl.Player.playerClass == "DRUID" or FPerl.Player.playerClass == "PRIEST") and UnitPowerType(self.partyid) > 0) then -- Shaman's UnitPowerType is buggy
+	-- Shaman's UnitPowerType is buggy
+	if ((FPerl.Player.playerClass == "DRUID" or FPerl.Player.playerClass == "PRIEST") and UnitPowerType(self.partyid) > 0) then
 		if (pconf.values) then
 			druidBar.text:Show()
 		else

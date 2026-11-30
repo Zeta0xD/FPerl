@@ -1,10 +1,8 @@
 -- Author: Resike
 -- License: GNU GPL v3, 29 June 2007 (see LICENSE.txt)
 
-FPerlRaidHelperTanks = {}
-local MainTankCount, blizzMTanks, ctraTanks = 0, 0, 0
-local MainTanks = {}
-local BlizzardMainTanks = {}
+local MainTanks = {}			-- raid unit ids the header lists, in raid index order
+local tankRoleFilter, tankGroupFilter = "MAINTANK,MAINASSIST" -- header attributes of the chosen tank source
 local Events = {}
 local XUnits = {}
 local UpdateTime = 0
@@ -24,10 +22,6 @@ local MTdupColours = {
 }
 
 local GAP_SPACING = 10
-FPERL_UNIT_HEIGHT_MIN = 17
-FPERL_UNIT_HEIGHT_MAX = 30
-FPERL_UNIT_WIDTH_MIN = 50
-FPERL_UNIT_WIDTH_MAX = 125
 
 -- Although your own "target" is updated immediately, any reference to ourself via our raid id is updated via the server
 -- So, to cure the slow response times, we check if anything is 'me'. Only direct targets are updated immedately,
@@ -57,7 +51,7 @@ end
 ----------------------------
 ------- DISPLAY ------------
 ----------------------------
-local function UpdateUnit(self,forcedUpdate)
+local function UpdateUnit(self, forcedUpdate)
 	if (not self or self.hidden) then
 		return
 	end
@@ -97,7 +91,11 @@ local function UpdateUnit(self,forcedUpdate)
 				if (FPerl.IsSecret(width) or width < self:GetWidth() - 2) then
 					break
 				end
-				name = string.sub(name, 1, string.len(name) - remCount)..".."
+				local cut = string.len(name) - remCount
+				while (cut > 0 and string.find(string.sub(name, cut + 1, cut + 1), "[\128-\191]")) do
+					cut = cut - 1 -- the cut fell inside a UTF-8 character
+				end
+				name = string.sub(name, 1, cut)..".."
 				remCount = 3
 				self.text:SetText(name)
 			end
@@ -139,10 +137,6 @@ local function UpdateUnit(self,forcedUpdate)
 		end
 
 		if (self.type == "MTT") then
-			if (BigWigsTargetMonitor) then
-				BigWigsTargetMonitor:TargetCheck(xunit)
-			end
-
 			FPerl.UpdateRaidIcon(self.raidIcon, xunit)
 		else
 			self.raidIcon:Hide()
@@ -215,52 +209,12 @@ end
 
 -- FPerl.RaidHelper.RaidHelpShow
 function FPerl.RaidHelper.RaidHelpShow()
+	if (not conf) then
+		return
+	end
 	conf.RaidHelper = 1
 	FPerl_RaidHelperCheck:Show() -- its OnUpdate calls FPerl.RaidHelper.EnableDisable()
 	return true
-end
-
--- FPerl.RaidHelper.MTListUnitOnEnter
-function FPerl.RaidHelper.MTListUnitOnEnter(self)
-
-	local x = FPerl_RaidHelper_Frame:GetCenter()
-	local a1, a2 = "ANCHOR_LEFT", "ANCHOR_TOPLEFT"
-	if ( x < (GetScreenWidth() / 2)) then
-		a1, a2 = "ANCHOR_RIGHT", "ANCHOR_TOPRIGHT"
-	end
-
-	if (conf.Tooltips == 1) then
-		local partyid = SecureButton_GetUnit(self)
-
-		if (partyid and UnitName(partyid) and conf.TooltipsWhich == 2) then
-			GameTooltip:SetOwner(self, a1)
-			GameTooltip:SetUnit(partyid)
-
-			if (self.type == "MTT" and conf.TooltipsWhich == 2) then
-				local parentID = SecureButton_GetUnit(self:GetParent())
-				if (parentID) then
-					FPerl_BottomTip:SetOwner(GameTooltip, a2, 0, 10)
-					FPerl_BottomTip:SetUnit(parentID)
-
-					FPerl_BottomTip.NineSlice:SetCenterColor(0.1, 0.4, 0.1, 0.75)
-				end
-			end
-		else
-			if (conf.TooltipsWhich == 0) then
-				GameTooltip:SetOwner(self, a1)
-				GameTooltip:SetUnit(partyid)
-			else
-				if (self.type == "MTT") then
-					partyid = SecureButton_GetUnit(self:GetParent())
-				end
-
-				GameTooltip:SetOwner(self, a1)
-				GameTooltip:SetUnit(partyid)
-
-				GameTooltip.NineSlice:SetCenterColor(0.1, 0.4, 0.1, 0.75)
-			end
-		end
-	end
 end
 
 -- FPerl.RaidHelper.SetupFrameSimple
@@ -272,152 +226,47 @@ function FPerl.RaidHelper.SetupFrameSimple(self, alpha)
 	self:SetBackdropColor(0, 0, 0, alpha or 0.8)
 end
 
--- FPerl.RaidHelper.HelperBarTextures
-if (FPerl.GetBarTexture) then
-function FPerl.RaidHelper.HelperBarTextures(tex)
-	local function UnitTex(v, tex)
-		v.healthBar.tex:SetTexture(tex)
-		v.healthBar.bg:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
-	end
-
-	for k,v in pairs(XUnits) do
-		UnitTex(v, tex)
-	end
-end
-end
-
--- GetRaidIDByName
-local function GetRaidIDByName(name)
-	for i = 1, GetNumGroupMembers() do
-		if (strlower(UnitName("raid"..i)) == strlower(name)) then
-			return i
-		end
-	end
-end
-
--- ValidateTankList
--- Check the roster for any tanks that have left the raid
-local function ValidateTankList()
-	for index,entry in pairs(FPerlRaidHelperTanks) do
-		local found
-		for i = 1,GetNumGroupMembers() do
-			if (strlower(UnitName("raid"..i)) == strlower(entry[2])) then
-				found = true
-				break
-			end
-		end
-
-		if (not found) then
-			FPerlRaidHelperTanks[index] = nil
-		end
-	end
-end
-
--- inBattlegrounds
 local function inBattlegrounds()
-	for i = 1,50 do
+	for i = 1, 50 do
 		local r = GetBattlefieldStatus(i)
-		if (not r) then
-			return
-		end
-		if (r == "active") then
-			return true
+		if (not r or r == "active") then
+			return r
 		end
 	end
 end
 
 -- FPerl.RaidHelper.MTRosterChanged()
+-- The tank list comes from the first source that has a member: the MAINTANK or MAINASSIST assignment, the
+-- group-finder TANK role, then every warrior unless conf.NoAutoList is set or a battleground is active.
+-- MakeTankList hands the chosen filter to the header.
 function FPerl.RaidHelper.MTRosterChanged()
-	ValidateTankList()
-
+	if (conf == nil) then return end
 	MainTanks = {}
-
-	blizzMTanks, ctraTanks = 0, 0
-
-	if (conf == nil) then
-		return
-	else
-		if (conf and conf.UseCTRATargets == 1) then
-			for index, entry in pairs(FPerlRaidHelperTanks) do
-				local raidid = GetRaidIDByName(entry[2])
-				if (raidid) then
-					ctraTanks = ctraTanks + 1
-					tinsert(MainTanks, {raidid, UnitName("raid"..raidid)})
-				end
-			end
-		end
-	end
-
-	-- Blizzard defined main tanks bit. Looks a bit convoluted, but this is all so the order of the tanks is defined
-	-- by they order that they were assigned. It's a reasonable assumption that the MT is promoted first. There's no
-	-- guarentees of course. This is up to your raid leader, but imo it's better than the default raid ID ordering.
-	if (conf and conf.UseBlizzardMTTargets == 1) then
-		-- Remember old tanks
-		local oldBlizzardNames = { }
-		for i, n in ipairs(BlizzardMainTanks) do
-			oldBlizzardNames[n] = true
-		end
-
-		-- Scan roster, adding any new ones, and removing found ones from old tanks list
+	tankRoleFilter, tankGroupFilter = "MAINTANK,MAINASSIST", nil
+	if (IsInRaid()) then
+		local assigned, role, warrior = {}, {}, {}  -- unit ids per source
 		for i = 1, GetNumGroupMembers() do
-			local unitid = "raid"..i
-			if ((type(UnitGroupRolesAssigned) == "function" and FPerl.SafeBool(UnitGroupRolesAssigned(unitid), nil) == "TANK") or GetPartyAssignment("maintank", unitid)) then
-				local name = GetUnitName(unitid, true)
-				local name2, realm = UnitName(unitid)
-				if (name ~= name2) then
-					name = name2.."-"..realm
-				end
-				if (name ~= UNKNOWN) then
-					if (oldBlizzardNames[name]) then
-						-- We already had this tank, so leave it where it is
-						oldBlizzardNames[name] = nil
-					else
-						-- New tank defined, add it to the end of the list
-						tinsert(BlizzardMainTanks, name)
-					end
-				end
+			local unit = "raid"..i
+			if (GetPartyAssignment("MAINTANK", unit) or GetPartyAssignment("MAINASSIST", unit)) then
+				tinsert(assigned, unit)
+			end
+			if (FPerl.SafeBool(UnitGroupRolesAssigned(unit), nil) == "TANK") then
+				tinsert(role, unit)
+			end
+			local class = select(2, UnitClass(unit))
+			if (FPerl.CanAccess(class) and class == "WARRIOR") then
+				tinsert(warrior, unit)
 			end
 		end
 
-		-- Remove any that have been demoted
-		for name in pairs(oldBlizzardNames) do
-			for i = #BlizzardMainTanks,1,-1 do
-				if (BlizzardMainTanks[i] == name) then
-					tremove(BlizzardMainTanks, i)
-					break
-				end
-			end
-		end
-
-		for i,name in ipairs(BlizzardMainTanks) do
-			local found
-			for i,info in ipairs(MainTanks) do
-				if (name == info[2]) then
-					found = true
-				end
-			end
-			if (not found) then
-				tinsert(MainTanks, {i, name})
-				blizzMTanks = blizzMTanks + 1
-			end
+		if (#assigned > 0) then
+			MainTanks = assigned
+		elseif (#role > 0) then
+			MainTanks, tankRoleFilter = role, "TANK"
+		elseif (conf and conf.NoAutoList == 0 and not inBattlegrounds()) then
+			MainTanks, tankRoleFilter, tankGroupFilter = warrior, nil, "WARRIOR"
 		end
 	end
-
-	if (not next(FPerlRaidHelperTanks)) then
-		-- If no defined tanks, then make a list from the warriors in raid
-
-		if (blizzMTanks == 0 and conf.NoAutoList == 0 and not inBattlegrounds()) then
-			for i = 1,GetNumGroupMembers() do
-				local id = "raid"..i
-				local _, class = UnitClass(id)
-				if (class == "WARRIOR") then
-					tinsert(MainTanks, {i, UnitName(id)})
-				end
-			end
-		end
-	end
-
-	MainTankCount = #MainTanks
 
 	FPerl.RaidHelper.MakeTankList()
 end
@@ -428,6 +277,7 @@ function FPerl.RaidHelper.OnLoad(self)
 	self:RegisterForDrag("LeftButton")
 	self:RegisterEvent("VARIABLES_LOADED")
 	self:RegisterEvent("GROUP_ROSTER_UPDATE")
+	FPerl.RegisterEventSafe(self, "PLAYER_ROLES_ASSIGNED")
 
 	SlashCmdList["FPERLHELPER"] = FPerl.RaidHelper.Slash
 	SLASH_FPERLHELPER1 = "/fphelper"
@@ -446,7 +296,7 @@ end
 
 -- GetUnit
 local function GetUnit(unit)
-	for i,search in pairs(XUnits) do
+	for i, search in pairs(XUnits) do
 		if (search.type == "MTT") then
 			local partyid = SecureButton_GetUnit(search:GetParent())
 			if (partyid == unit) then
@@ -469,14 +319,14 @@ local function ScanForMTDups()
 	for i, t1 in pairs(MainTanks) do
 		local any = false
 
-		if (UnitExists("raid"..t1[1].."target") and not UnitIsDeadOrGhost("raid"..t1[1])) then
-			for j,t2 in pairs(MainTanks) do
-				if (j > i and not dups["raid"..t2[1]]) then
-					if (FPerl.SafeBool(UnitIsUnit("raid"..t1[1].."target", "raid"..t2[1].."target"), false)) then
-						dups["raid"..t2[1]] = 1
+		if (UnitExists(t1.."target") and not UnitIsDeadOrGhost(t1)) then
+			for j, t2 in pairs(MainTanks) do
+				if (j > i and not dups[t2]) then
+					if (FPerl.SafeBool(UnitIsUnit(t1.."target", t2.."target"), false)) then
+						dups[t2] = 1
 
-						local unit1 = GetUnit("raid"..t1[1])
-						local unit2 = GetUnit("raid"..t2[1])
+						local unit1 = GetUnit(t1)
+						local unit2 = GetUnit(t2)
 
 						if (unit1) then
 							unit1:OnBackdropLoaded()
@@ -500,12 +350,6 @@ local function ScanForMTDups()
 	end
 end
 
- -- updates when roles are assigned
-function Events:PLAYER_ROLES_ASSIGNED()
-	FPerl.RaidHelper.MTRosterChanged()
-	FPerl.RaidHelper.EnableDisable()
-end
-
 -- MoveArrow
 local function MoveArrow(unit)
 	FPerl_MyTarget:SetParent(unit)
@@ -527,36 +371,17 @@ local function OnUpdate(self, elapsed)
 	end
 end
 
--- CT_RA_IsSendingWithVersion override
--- Override this so that we get the MT list if there's only us in the raid with a CTRA version registered
-local old_CT_RA_IsSendingWithVersion
-
--- VARIABLES_LOADED
-function Events:VARIABLES_LOADED()
-	self:UnregisterEvent("VARIABLES_LOADED")
-	FPerl.MigrateSavedNames("FPerl_RaidHelper")
-
+-- Start
+-- The header's attributes are protected in combat, so a login inside combat starts Raid Helper when combat ends
+local function Start()
 	if (InCombatLockdown()) then
-		pendingTankListChange = true
+		FPerl.AfterCombat(Start)
 		return
-	end
-
-	if (CT_RA_IsSendingWithVersion) then
-		old_CT_RA_IsSendingWithVersion = CT_RA_IsSendingWithVersion
-		CT_RA_IsSendingWithVersion = function(version)
-			if (version == 1.08) then
-				return 1
-			end
-			return old_CT_RA_IsSendingWithVersion(version)
-		end
-	end
-
-	if (type(FPerlRaidHelperTanks) ~= "table") then
-		FPerlRaidHelperTanks = {}
 	end
 
 	FPerl_MTTargets:UnregisterEvent("UNIT_NAME_UPDATE")
 	FPerl_MTTargets:SetAttribute("template", "FPerl_MTList_UnitTemplate")
+	FPerl_MTTargets:SetAttribute("showRaid", true)
 
 	FPerl.RaidHelper.Startup()
 	conf = FPerlRaidHelperDB
@@ -564,7 +389,13 @@ function Events:VARIABLES_LOADED()
 
 	FPerl.RegisterOptionChanger(FPerl.RaidHelper.SetFrameSizes, nil, "raidsizes")
 	FPerl.RaidHelper.SetFrameSizes()
+end
 
+-- VARIABLES_LOADED
+function Events:VARIABLES_LOADED()
+	self:UnregisterEvent("VARIABLES_LOADED")
+	FPerl.MigrateSavedNames("FPerl_RaidHelper")
+	Start()
 	Events.VARIABLES_LOADED = nil
 end
 
@@ -579,7 +410,6 @@ local function Registration()
 		"PLAYER_TARGET_CHANGED",
 		"PLAYER_REGEN_ENABLED",
 		"PLAYER_REGEN_DISABLED",
-		"PLAYER_ROLES_ASSIGNED",
 	}
 
 	for i, a in pairs(list) do
@@ -613,24 +443,10 @@ function FPerl.RaidHelper.EnableDisable()
 			FPerl_RaidHelper_Frame:Show()
 			FPerl_RaidHelper_Frame:SetScript("OnUpdate", OnUpdate)
 		end
-
-		if (CT_RAMenu_Options and CT_RA_UpdateVisibility) then
-			conf.OldCTMTListHide = CT_RAMenu_Options["temp"]["HideMTs"]
-			CT_RAMenu_Options["temp"]["HideMTs"] = true
-			CT_RA_UpdateVisibility(1)
-		end
 	else
 		if (FPerl_RaidHelper_Frame:IsShown()) then
 			FPerl_RaidHelper_Frame:Hide()
 			FPerl_RaidHelper_Frame:SetScript("OnUpdate", nil)
-		end
-
-		if (FPerlRaidHelperDB and conf and conf.RaidHelper == 0 and CT_RAMenu_Options and CT_RA_UpdateVisibility) then
-			if (conf.OldCTMTListHide ~= true) then
-				conf.OldCTMTListHide = nil
-				CT_RAMenu_Options["temp"]["HideMTs"] = false
-				CT_RA_UpdateVisibility(1)
-			end
 		end
 	end
 
@@ -639,12 +455,13 @@ function FPerl.RaidHelper.EnableDisable()
 end
 
 -- GROUP_ROSTER_UPDATE
+-- Raid joins, leaves and MAINTANK or MAINASSIST assignments
 function Events:GROUP_ROSTER_UPDATE()
-	if (not IsInRaid()) then
-		MainTanks = { }
-		BlizzardMainTanks = { }
-	end
+	FPerl.RaidHelper.EnableDisable()
 end
+
+-- PLAYER_ROLES_ASSIGNED: group-finder role changes
+Events.PLAYER_ROLES_ASSIGNED = Events.GROUP_ROSTER_UPDATE
 
 -- UNIT_HEALTH
 function Events:UNIT_HEALTH(unit)
@@ -718,53 +535,33 @@ local function CheckArrowPosition()
 	end
 
 	FPerl_MyTarget:Hide()
-	FPerl_MainAssist:Hide()
-	FPerl_MainTank:Hide()
 
-	local maAssignment, tankAssignment
-	if (GetPartyAssignment) then
-		maAssignment = GetPartyAssignment("mainassist")
-		tankAssignment = GetPartyAssignment("maintank")
-	end
-
-	local maDone, mtDone
 	for i, unit in pairs(XUnits) do
 		local xunit = SpecialCaseUnit(unit)
 		if (xunit) then
-			if (not arrowDone and unit.type == arrowType and FPerl.SafeBool(UnitIsUnit("target", xunit..arrowExtra), false) and FPerl.SafeBool(UnitExists("target"), false)) then
+			if (not arrowDone and unit.type == arrowType and FPerl.SafeBool(UnitIsUnit("target", xunit..arrowExtra), false)
+				and FPerl.SafeBool(UnitExists("target"), false)) then
 				MoveArrow(unit)
 				arrowDone = true
 			end
 
-			if (unit.type == "MTT") then
-				xunit = SpecialCaseUnit(unit:GetParent())
-			end
-
-			local name = UnitName(xunit)
-			if (maAssignment and unit.type == arrowType and not maDone and name == maAssignment) then
-				maDone = true
-				FPerl_MainAssist:SetParent(unit.healthBar)
-				FPerl_MainAssist:ClearAllPoints()
-
-				if (conf.MTLabels == 1) then
-					FPerl_MainAssist:SetPoint("BOTTOMRIGHT", unit, "BOTTOMLEFT", 3, 1)
-				else
-					FPerl_MainAssist:SetPoint("BOTTOMRIGHT", -1, 1)
+			local icon = unit.roleIcon
+			icon:Hide()
+			if (unit.type == arrowType) then
+				local id = (unit.type == "MTT" and unit:GetParent() or unit):GetAttribute("unit")
+				if (id and GetPartyAssignment("MAINTANK", id)) then
+					icon:SetTexture("Interface\\GroupFrame\\UI-Group-MainTankIcon")
+					icon:Show()
+				elseif (id and GetPartyAssignment("MAINASSIST", id)) then
+					icon:SetTexture("Interface\\GroupFrame\\UI-Group-MainAssistIcon")
+					icon:Show()
 				end
-				FPerl_MainAssist:Show()
-			end
-
-			if (tankAssignment and unit.type == arrowType and not mtDone and name == tankAssignment) then
-				mtDone = true
-				FPerl_MainTank:SetParent(unit.healthBar)
-				FPerl_MainTank:ClearAllPoints()
-
+				icon:ClearAllPoints()
 				if (conf.MTLabels == 1) then
-					FPerl_MainTank:SetPoint("BOTTOMRIGHT", unit, "BOTTOMLEFT", 3, 1)
+					icon:SetPoint("BOTTOMRIGHT", unit, "BOTTOMLEFT", 3, 1)
 				else
-					FPerl_MainTank:SetPoint("BOTTOMRIGHT", -1, 1)
+					icon:SetPoint("BOTTOMRIGHT", -1, 1)
 				end
-				FPerl_MainTank:Show()
 			end
 		end
 	end
@@ -831,8 +628,7 @@ end
 -- PLAYER_REGEN_ENABLED
 function Events:PLAYER_REGEN_ENABLED()
 	if (pendingTankListChange) then
-		FPerl.RaidHelper.MakeTankList()
-		FPerl.RaidHelper.MTRosterChanged()
+		FPerl.RaidHelper.MTRosterChanged() -- rebuilds the list
 	end
 	DoButtons()
 	FPerl_RaidHelperCheck:Show() -- its OnUpdate calls FPerl.RaidHelper.EnableDisable()
@@ -852,22 +648,13 @@ end
 
 -- FPerl.RaidHelper.SetTitle
 function FPerl.RaidHelper.SetTitle()
-	if (DisplayableColumns() > 1 and conf.UnitWidth >= 70) then
-		if (ctraTanks > 0 or blizzMTanks > 0) then
-			FPerl_Frame_Title:SetText(FPERL_TITLE_MT_LONG)
-		else
-			FPerl_Frame_Title:SetText(FPERL_TITLE_WARRIOR_LONG)
-		end
-	else
-		if (ctraTanks > 0 or blizzMTanks > 0) then
-			FPerl_Frame_Title:SetText(FPERL_TITLE_MT_SHORT)
-		else
-			FPerl_Frame_Title:SetText(FPERL_TITLE_WARRIOR_SHORT)
-		end
-	end
+	local long = DisplayableColumns() > 1 and conf.UnitWidth >= 70
+	local warriors = tankGroupFilter
+	FPerl_Frame_Title:SetText(long and (warriors and FPERL_TITLE_WARRIOR_LONG or FPERL_TITLE_MT_LONG)
+		or (warriors and FPERL_TITLE_WARRIOR_SHORT or FPERL_TITLE_MT_SHORT))
 end
 
-local bEdge = {	bgFile = "Interface\\AddOns\\FPerl_RaidHelper\\Images\\FPerl_FrameBack",
+local bEdge = {	bgFile = "Interface\\AddOns\\FPerl\\Images\\FPerl_FrameBack",
 		edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
 		tile = true, tileSize = 16, edgeSize = 9,
 		insets = { left = 3, right = 3, top = 3, bottom = 3 }
@@ -943,9 +730,8 @@ local function SetVisibility()
 			local u = v:GetAttribute("unit")
 			if (u) then
 				local lbl
-				local name = UnitName(u)
 				for i, tank in pairs(MainTanks) do
-					if (tank[2] == name) then
+					if (tank == u) then
 						lbl = i
 						break
 					end
@@ -981,24 +767,25 @@ function FPerl.RaidHelper.MakeTankList()
 	FPerl_MyTarget:Hide()
 	XGaps = 0
 
-	local tanks = { }
-	for i = 1, 10 do
-		if (MainTanks[i]) then
-			tinsert(tanks, MainTanks[i][2])
-			if (#tanks >= conf.MaxMainTanks) then
-				break
-			end
-		end
-	end
-
-	if (#tanks == 0) then
+	if (#MainTanks == 0) then
 		FPerl_RaidHelper_Frame:Hide()
 	else
 		FPerl_RaidHelper_Frame:Show()
 	end
 
-	FPerl_MTTargets:SetAttribute("nameList", table.concat(tanks, ","))
+	-- the header picks the members itself through the filter of the tank source; setting an attribute runs its update
+	FPerl_MTTargets:SetAttribute("groupFilter", tankGroupFilter)
+	FPerl_MTTargets:SetAttribute("roleFilter", tankRoleFilter)
+	FPerl_MTTargets:SetAttribute("unitsPerColumn", conf.MaxMainTanks)
 	FPerl_MTTargets:Show()
+
+	-- the header creates a button only for a member it lists, and a button cannot be made in combat:
+	-- starting at -max + 1 and back makes it create all of them now
+	if (not FPerl_MTTargets:GetAttribute("child"..conf.MaxMainTanks)) then
+		local start = FPerl_MTTargets:GetAttribute("startingIndex") or 1
+		FPerl_MTTargets:SetAttribute("startingIndex", 1 - conf.MaxMainTanks)
+		FPerl_MTTargets:SetAttribute("startingIndex", start)
+	end
 
 	if (FPerl.NoFadeBars) then FPerl.NoFadeBars() end
 
@@ -1007,6 +794,12 @@ end
 
 -- SetUnitSettings
 local function SetUnitSettings(self)
+	if (not self.roleIcon) then
+		-- the MAINTANK or MAINASSIST icon of the row's unit
+		self.roleIcon = self.healthBar:CreateTexture(nil, "OVERLAY")
+		self.roleIcon:SetSize(12, 12)
+		self.roleIcon:Hide()
+	end
 	self:SetWidth(conf.UnitWidth)
 	self:SetHeight(conf.UnitHeight)
 
@@ -1102,7 +895,7 @@ function FPerl.RaidHelper.SetFrameSizes()
 		return
 	end
 	conf = FPerlRaidHelperDB
-	local tanks = MainTankCount
+	local tanks = #MainTanks
 
 	if (FPerlRaidHelperDB) then
 		SetVisibility() -- Change which of MT, MTT and MTTT we can see
@@ -1120,7 +913,8 @@ function FPerl.RaidHelper.SetFrameSizes()
 			local ExtraWidth = (conf.MTLabels * 10)	-- 0 for off, 10 for on
 			FPerl_RaidHelper_Frame:SetWidth(DisplayableColumns() * conf.UnitWidth + 6 + ExtraWidth)
 
-			FPerl_RaidHelper_Frame:SetHeight((conf.UnitHeight * tanks) + (XGaps * GAP_SPACING) + 6 + FPerl_RaidHelper_Frame_TitleBar:GetHeight())
+			FPerl_RaidHelper_Frame:SetHeight((conf.UnitHeight * tanks) + (XGaps * GAP_SPACING) + 6
+				+ FPerl_RaidHelper_Frame_TitleBar:GetHeight())
 
 			FPerl.RegisterScalableFrame(FPerl_RaidHelper_Frame, FPerl_MTList_Anchor, nil, nil, conf.MTListUpward == 1)
 		end
@@ -1128,31 +922,6 @@ function FPerl.RaidHelper.SetFrameSizes()
 
 		CheckArrowPosition()
 	end
-end
-
--- FPerl.RaidHelper.MTListApplyUnitSizes
-function FPerl.RaidHelper.MTListApplyUnitSizes()
-	if (InCombatLockdown()) then
-		FPerl.AfterCombat(FPerl.RaidHelper.MTListApplyUnitSizes)
-		return
-	end
-	for k,unit in pairs(XUnits) do
-		unit:SetWidth(conf.UnitWidth)
-		unit:SetHeight(conf.UnitHeight)
-		UpdateUnit(unit)
-	end
-end
-
--- FPerl.RaidHelper.ToggleUseCTRATargets
-function FPerl.RaidHelper.ToggleUseCTRATargets()
-	if (conf.UseCTRATargets == 1) then
-		conf.UseCTRATargets = 0
-	else
-		conf.UseCTRATargets = 1
-	end
-
-	FPerl_RaidHelperCheck:Show() -- its OnUpdate calls FPerl.RaidHelper.EnableDisable()
-	return true
 end
 
 -- FPerl.RaidHelper.ToggleMTTargets

@@ -20,8 +20,9 @@ local function Update(self)
 	local list = {}
 
 	for unitid, unitName, unitClass, group, zone, online, dead in FPerl.NextMember do
-		if (self.group[group]) then
-			if (not self.sameZone or (zone == myZone)) then
+		if (unitName and self.group[group]) then
+			-- FPerl.NextMember gives party members the zone "": the party API has no zone.
+			if (not self.sameZone or zone == myZone or zone == "") then
 				tinsert(list, {["group"] = group, name = unitName})
 			end
 		end
@@ -35,7 +36,7 @@ local function Update(self)
 
 	local text = ""
 	local totals = 0
-	for k,v in pairs(list) do
+	for k, v in pairs(list) do
 		text = text..v.name.."\r"
 		totals = totals + 1
 	end
@@ -43,7 +44,6 @@ local function Update(self)
 	self.text = text
 	self.textFrame.scroll.text:SetText(text)
 	self.textFrame.scroll.text:HighlightText()
-	self.textFrame.scroll.text:SetFocus()
 
 	self.totals:SetFormattedText(FPERL_ROSTERTEXT_TOTAL, totals)
 end
@@ -74,6 +74,7 @@ function FPerl.RaidAdmin.RosterTextInit(self)
 		self:RegisterEvent("GROUP_ROSTER_UPDATE")
 		self:RegisterEvent("PLAYER_ENTERING_WORLD")
 		Update(self)
+		self.textFrame.scroll.text:SetFocus()
 	end)
 	self:SetScript("OnHide", function(self)
 		FPerl_RosterText.text = nil

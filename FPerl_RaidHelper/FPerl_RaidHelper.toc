@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## IconTexture: Interface\AddOns\FPerl\FPerlIcon
-## Version: 1.4.0
+## Version: 1.5.0
 ## Author: Zeta0xD; based on work by Ziliya, Resike, Halfdays, Zek and Nymbia
 ## Title: F-Perl |cffeda55fRaid Helper|r
-## Notes: Replaces CTRA MT Targets window with extra functionality, and provides assists frame.
-## SavedVariablesPerCharacter: FPerlRaidHelperDB, FPerlRaidHelperTanks, ZPerlConfigHelper, ZPerl_MainTanks
+## Notes: Main tank targets window, aggro warning and assists frame.
+## SavedVariablesPerCharacter: FPerlRaidHelperDB, ZPerlConfigHelper
 ## RequiredDeps: FPerl
 
 FPerl_RaidHelper.xml

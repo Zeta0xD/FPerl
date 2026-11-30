@@ -9,7 +9,8 @@ local RaidGroupCounts = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 local FrameArray = { }		-- raid frames indexed by unit token
 local RaidPositions = { }	-- unit token of each roster name
 -- State and functions shared with FPerl_RaidEvents.lua and FPerl_RaidLayout.lua, loaded after this file
-local Shared = {Events = Events, Bus = Bus, allFrames = allFrames, RaidGroupCounts = RaidGroupCounts, FrameArray = FrameArray, RaidPositions = RaidPositions, ResArray = { }, CLASS_COUNT = 0}
+local Shared = {Events = Events, Bus = Bus, allFrames = allFrames, RaidGroupCounts = RaidGroupCounts, FrameArray = FrameArray,
+	RaidPositions = RaidPositions, ResArray = { }, CLASS_COUNT = 0}
 FPerl.Raid.Shared = Shared
 local percD = "%d"..PERCENT_SYMBOL
 local perc1F = "%.1f"..PERCENT_SYMBOL
@@ -187,7 +188,8 @@ local function UpdateName(self)
 
 	local name = UnitName(partyid)
 	local guid = UnitGUID(partyid)
-	self.lastGUID, self.lastID = guid, partyid -- These stored, so we can at least make a small effort in reducing workload on attribute changes.
+	-- These stored, so we can at least make a small effort in reducing workload on attribute changes.
+	self.lastGUID, self.lastID = guid, partyid
 
 	if (name) then
 		-- full "First Last" display name (FPerl.UnitFullName)

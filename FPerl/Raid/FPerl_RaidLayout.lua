@@ -412,7 +412,7 @@ local function GetCombatRezzerList()
 
 		if (#ret > 0) then
 			local list = ""
-			for k,v in ipairs(ret) do
+			for k, v in ipairs(ret) do
 				local name = FPerl.ColourTable[v.class]..v.name.."|r"
 
 				if (list == "") then

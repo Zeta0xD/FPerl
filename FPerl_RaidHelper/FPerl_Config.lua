@@ -20,8 +20,9 @@ end
 
 tinsert(FPerl.MinimapEntries, {
 	text = FPERL_MINIMENU_ASSIST,
-	shown = function() return FPerl_Assists_Frame and not FPerl_Assists_Frame:IsShown() end,
+	shown = function() return FPerlRaidHelperDB and FPerl_Assists_Frame and not FPerl_Assists_Frame:IsShown() end,
 	func = function()
+		if (not FPerlRaidHelperDB) then return end
 		FPerlRaidHelperDB.AssistsFrame = 1
 		FPerlRaidHelperDB.TargettingFrame = 1
 		FPerl.RaidHelper.SetFrameSides()
@@ -36,7 +37,7 @@ function FPerl.RaidHelper.SetupFrames()
 
 	local function ValidAlpha(alpha)
 		alpha = tonumber(alpha)
-		if (alpha < 0 or alpha > 1) then
+		if (not alpha or alpha < 0 or alpha > 1) then
 			alpha = 1
 		end
 		return alpha
@@ -81,12 +82,13 @@ function FPerl.RaidHelper.Slash(msg)
 	end
 
 	local function setAlpha()
-		if (commands[2] and commands[3]) then
+		local alpha = tonumber(commands[3])
+		if (commands[2] and alpha) then
 			if (SubCommandMatch(commands[2], "raid")) then
-				FPerlRaidHelperDB.Targets_Transparency = commands[3]
+				FPerlRaidHelperDB.Targets_Transparency = alpha
 				return true
 			elseif (SubCommandMatch(commands[2], "assists")) then
-				FPerlRaidHelperDB.AssistsFrame_Transparency = commands[3]
+				FPerlRaidHelperDB.AssistsFrame_Transparency = alpha
 				return true
 			end
 		end
@@ -96,7 +98,6 @@ function FPerl.RaidHelper.Slash(msg)
 		{"assists",	FPerl.RaidHelper.AssistsViewOpen,		"Open Assists View"},
 		{"raid",	FPerl.RaidHelper.RaidHelpShow,		"Open Raid Helper"},
 		{"alpha",	setAlpha,			"Set Alpha Level"},
-		{"ctra",	FPerl.RaidHelper.ToggleUseCTRATargets,	"Toggle Use of CTRA MT Targets"},
 	}
 
 	local foundFunc
@@ -104,7 +105,7 @@ function FPerl.RaidHelper.Slash(msg)
 	if (commands[1]) then
 		local len = strlen(commands[1])
 		if (len) then
-			for i,entry in pairs(options) do
+			for i, entry in pairs(options) do
 				if (strsub(entry[1], 1, len) == commands[1]) then
 					if (foundFunc) then
 						FPerl.Message("Ambiguous command, failed.")
@@ -128,7 +129,7 @@ function FPerl.RaidHelper.Slash(msg)
 		end
 	end
 
-	FPerl.Message("Options: /fphelper [|c00FFFF00assists|r] [|c00FFFF00raid|r] [|c00FFFF00alpha|r raid|assists] [|c00FFFF00ctra|r]")
+	FPerl.Message("Options: /fphelper [|c00FFFF00assists|r] [|c00FFFF00raid|r] [|c00FFFF00alpha|r raid|assists 0-1]")
 end
 
 local function DefaultVar(name, value)
@@ -141,7 +142,6 @@ local function Defaults()
 	DefaultVar("RaidHelper",		1)
 	DefaultVar("UnitWidth",			100)
 	DefaultVar("UnitHeight",		26)
-	DefaultVar("UseCTRATargets",		1)
 	DefaultVar("NoAutoList",		0)
 	DefaultVar("ShowMT",			1)
 	DefaultVar("MTLabels",			0)
@@ -159,8 +159,8 @@ local function Defaults()
 	DefaultVar("TargetCountersSelf",	1)
 	DefaultVar("TargetCountersEnemy",	1)
 	DefaultVar("ShowTargetCounters",	1)
-	DefaultVar("AssistsFrame",		1)
-	DefaultVar("TargettingFrame",		1)
+	DefaultVar("AssistsFrame",		0)
+	DefaultVar("TargettingFrame",		0)
 	DefaultVar("AssistsFrame_Transparency",	0.8)
 	DefaultVar("Assists_BackTransparency",	1)
 	DefaultVar("AggroWarning",		1)

@@ -132,7 +132,9 @@ local barColours = {
 }
 
 local events = {
-	"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP", "PLAYER_ENTERING_WORLD"
+	"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_INTERRUPTIBLE",
+	"UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE",
+	"UNIT_SPELLCAST_CHANNEL_STOP", "PLAYER_ENTERING_WORLD"
 }
 
 -- listen(self, event)
@@ -217,7 +219,8 @@ function FPerl.ArcaneBar.OnEvent(self, event, unit, ...)
 		self.unit = "player"
 	end
 
-	if (event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED" or event == "PARTY_MEMBER_ENABLE" or event == "PARTY_MEMBER_DISABLE") then
+	if (event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED"
+		or event == "PARTY_MEMBER_ENABLE" or event == "PARTY_MEMBER_DISABLE") then
 		local nameChannel = UnitChannelInfo(self.unit)
 		local nameSpell = UnitCastingInfo(self.unit)
 		if (nameChannel) then
@@ -463,14 +466,14 @@ function FPerl.ArcaneBar.OnUpdate(self, elapsed)
 	end
 
 	local getTime = GetTime()
-	local current_time = (self.maxValue or getTime) - getTime
+	local currentTime = (self.maxValue or getTime) - getTime
 	if (self.channeling) then
-		current_time = self.endTime - getTime
+		currentTime = self.endTime - getTime
 	end
-	if (current_time < 0) then
-		current_time = 0
+	if (currentTime < 0) then
+		currentTime = 0
 	end
-	local text = format("%.1f", current_time)
+	local text = format("%.1f", currentTime)
 
 	self.castTimeText:SetText(text)
 

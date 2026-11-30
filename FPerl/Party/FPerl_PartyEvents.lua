@@ -328,7 +328,8 @@ function Bus.GROUP_ROSTER_UPDATE()
 		C_Timer.After(0, RosterRedraw)
 	end
 
-	-- Blizzard's party code may re-enable PartyFrame or the compact-party CVar on a roster change, so the hide runs on every roster event; in combat it runs once when combat ends.
+	-- Blizzard's party code may re-enable PartyFrame or the compact-party CVar on a roster change, so the hide runs on every roster event;
+	-- in combat it runs once when combat ends.
 	if (FPerl.Party.HideBlizzardPartyFrames) then
 		FPerl.Party.HideBlizzardPartyFrames()
 	end

@@ -133,7 +133,6 @@ function FPerl.RaidMonitor.InitCast(cast, TableUnits, castColours, UpdateTarget)
 			bar.castBar.spark:Show()
 			bar.bar.name:Hide()
 			bar.castBar.icon:SetTexture(texture)
-			bar.maxValue = 1
 			bar.startTime = startTime / 1000
 			bar.endTime = endTime / 1000
 			bar.castBar:SetMinMaxValues(bar.startTime, bar.endTime)
@@ -159,7 +158,6 @@ function FPerl.RaidMonitor.InitCast(cast, TableUnits, castColours, UpdateTarget)
 			end
 			bar.startTime = startTime / 1000
 			bar.endTime = endTime / 1000
-			bar.maxValue = bar.startTime
 			bar.castBar:SetMinMaxValues(bar.startTime, bar.endTime)
 		end
 	end
@@ -171,13 +169,18 @@ function FPerl.RaidMonitor.InitCast(cast, TableUnits, castColours, UpdateTarget)
 		end
 		local bar = TableUnits[unit]
 		if (bar and bar.channeling and bar:IsShown()) then
-			bar.castBar:SetValue(bar.maxValue)
-			bar.castBar:SetStatusBarColor(castColours.success.r, castColours.success.g, castColours.success.b)
-			bar.castBar.spark:Hide()
-			bar.casting = nil
-			bar.channeling = nil
-			bar.fadeOut = true
+			FPerl.RaidMonitor.ChannelDone(bar)
 		end
+	end
+
+	-- FPerl.RaidMonitor.ChannelDone(bar): a finished channel shows a full bar, then fades
+	function FPerl.RaidMonitor.ChannelDone(bar)
+		bar.castBar:SetValue(bar.endTime)
+		bar.castBar:SetStatusBarColor(castColours.success.r, castColours.success.g, castColours.success.b)
+		bar.castBar.spark:Hide()
+		bar.casting = nil
+		bar.channeling = nil
+		bar.fadeOut = true
 	end
 
 	-- cast:UNIT_TARGET

@@ -5,8 +5,8 @@
 -- The tocs declare both names, so the client still loads a 0.x file.
 local OLD = {
 	FPerl = {FPerlDB = "ZPerlConfigNew", FPerlPerCharacter = "ZPerlConfigSavePerCharacter", FPerlRoster = "ZPerl_Roster"},
-	FPerl_RaidAdmin = {FPerlRaidAdminDB = "ZPerl_Admin", FPerlRaidAdminItems = "ZPerl_CheckItems"},
-	FPerl_RaidHelper = {FPerlRaidHelperDB = "ZPerlConfigHelper", FPerlRaidHelperTanks = "ZPerl_MainTanks"},
+	FPerl_RaidAdmin = {FPerlRaidAdminDB = "ZPerl_Admin"},
+	FPerl_RaidHelper = {FPerlRaidHelperDB = "ZPerlConfigHelper"},
 	FPerl_RaidMonitor = {FPerlRaidMonitorDB = "ZPerlRaidMonConfig"},
 }
 
@@ -160,7 +160,8 @@ function FPerl.MigrateLayouts()
 		if (realm ~= "global" and realm ~= "savedPositions") then
 			for player, profile in pairs(list) do
 				if (type(profile) == "table") then
-					chars[tostring(realm) .. " / " .. tostring(player)] = {realm = tostring(realm), player = tostring(player), profile = profile}
+					chars[tostring(realm) .. " / " .. tostring(player)] = {realm = tostring(realm), player = tostring(player),
+						profile = profile}
 				end
 			end
 		end

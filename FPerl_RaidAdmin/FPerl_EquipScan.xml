@@ -1,0 +1,241 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+
+	<Script file="FPerl_EquipScan.lua"/>
+
+	<Frame name="FPerl_EquipScanAnchor" clampedToScreen="true" parent="UIParent" movable="true" resizable="true">
+		<Size>
+			<AbsDimension x="300" y="346"/>
+		</Size>
+	</Frame>
+
+	<Frame name="FPerl_EquipScan" clampedToScreen="true" hidden="true" parent="FPerl_EquipScanAnchor" inherits="FPerl_BackdropTemplate" enableMouse="true">
+		<KeyValues>
+			<KeyValue key="backdropInfo" value="FPerl_Options_Backdrop_256_16_5555" type="global"/>
+		</KeyValues>
+		<Anchors>
+			<Anchor point="TOPLEFT"/>
+		</Anchors>
+		<Size>
+			<AbsDimension x="300" y="346"/>
+		</Size>
+		<Scripts>
+			<OnLoad>
+				FPerl.RaidAdmin.EquipScanInit(self)
+			</OnLoad>
+			<OnShow>
+				FPerl.DoGradient(self)
+			</OnShow>
+			<OnDragStart>
+				FPerl_EquipScanAnchor:StartMoving()
+			</OnDragStart>
+			<OnDragStop>
+				FPerl_EquipScanAnchor:StopMovingOrSizing()
+				if (FPerl.SavePosition) then
+					FPerl.SavePosition(FPerl_EquipScanAnchor)
+				end
+			</OnDragStop>
+		</Scripts>
+		<Layers>
+			<Layer level="BORDER">
+				<FontString name="$parenttitle" inherits="GameFontNormal" justifyV="TOP" justifyH="LEFT" text="FPERL_SCAN_TITLE">
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="8" y="-8"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+					<Color r="1" g="1" b="1"/>
+				</FontString>
+				<FontString name="$parentinfo" inherits="GameFontNormalSmall" justifyH="LEFT">
+					<Size>
+						<AbsDimension x="280" y="12"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="10" y="-84"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+					<Color r="0.6" g="0.6" b="0.6"/>
+				</FontString>
+				<FontString name="$parenttotals" inherits="GameFontNormalSmall" justifyH="LEFT">
+					<Size>
+						<AbsDimension x="280" y="12"/>
+					</Size>
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset>
+								<AbsDimension x="10" y="-98"/>
+							</Offset>
+						</Anchor>
+					</Anchors>
+					<Color r="1" g="1" b="1"/>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Frames>
+			<Button name="$parentbuttonClose" inherits="UIPanelCloseButton">
+				<Anchors>
+					<Anchor point="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="3" y="2"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+			</Button>
+
+			<EditBox name="FPerl_EquipScanEdit" inherits="InputBoxTemplate" autoFocus="false" letters="200">
+				<Size>
+					<AbsDimension x="200" y="20"/>
+				</Size>
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="14" y="-30"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnEscapePressed>
+						self:ClearFocus()
+					</OnEscapePressed>
+					<OnEnterPressed>
+						self:ClearFocus()
+					</OnEnterPressed>
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+						GameTooltip:SetText(FPERL_SCAN_EDIT_DESC, nil, nil, nil, nil, true)
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+				</Scripts>
+			</EditBox>
+
+			<!-- FPerl_RosterTextOptionsButtonTemplate comes from FPerl_RosterText.xml, loaded first by the toc -->
+			<Button name="FPerl_EquipScanStart" inherits="FPerl_RosterTextOptionsButtonTemplate">
+				<Size>
+					<AbsDimension x="70" y="22"/>
+				</Size>
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="FPerl_EquipScanEdit" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="8" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						FPerl.RaidAdmin.EquipScan.Toggle()
+					</OnClick>
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+						GameTooltip:SetText(FPERL_SCAN_START_DESC, nil, nil, nil, nil, true)
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+				</Scripts>
+			</Button>
+
+			<Button name="FPerl_EquipScanReport" inherits="FPerl_RosterTextOptionsButtonTemplate">
+				<Size>
+					<AbsDimension x="70" y="22"/>
+				</Size>
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="10" y="-54"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						FPerl.RaidAdmin.EquipScan.Report()
+					</OnClick>
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+						GameTooltip:SetText(FPERL_SCAN_REPORT_DESC, nil, nil, nil, nil, true)
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+				</Scripts>
+			</Button>
+
+			<Button name="FPerl_EquipScanReportPlayer" inherits="FPerl_RosterTextOptionsButtonTemplate">
+				<Size>
+					<AbsDimension x="100" y="22"/>
+				</Size>
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="FPerl_EquipScanReport" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="4" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						FPerl.RaidAdmin.EquipScan.ReportPlayer()
+					</OnClick>
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+						GameTooltip:SetText(FPERL_SCAN_REPORTPLAYER_DESC, nil, nil, nil, nil, true)
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+				</Scripts>
+			</Button>
+
+			<Button name="FPerl_EquipScanChannel" inherits="FPerl_RosterTextOptionsButtonTemplate">
+				<Size>
+					<AbsDimension x="90" y="22"/>
+				</Size>
+				<Anchors>
+					<Anchor point="LEFT" relativeTo="FPerl_EquipScanReportPlayer" relativePoint="RIGHT">
+						<Offset>
+							<AbsDimension x="4" y="0"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnClick>
+						FPerl.RaidAdmin.EquipScan.NextChannel()
+					</OnClick>
+					<OnEnter>
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+						GameTooltip:SetText(FPERL_SCAN_CHANNEL_DESC, nil, nil, nil, nil, true)
+					</OnEnter>
+					<OnLeave>
+						GameTooltip:Hide()
+					</OnLeave>
+				</Scripts>
+			</Button>
+
+			<ScrollFrame name="$parentscroll" inherits="UIPanelScrollFrameTemplate">
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset>
+							<AbsDimension x="10" y="-116"/>
+						</Offset>
+					</Anchor>
+					<Anchor point="BOTTOMRIGHT">
+						<Offset>
+							<AbsDimension x="-30" y="10"/>
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<ScrollChild>
+					<Frame name="$parentlist">
+						<Size>
+							<AbsDimension x="255" y="480"/>
+						</Size>
+					</Frame>
+				</ScrollChild>
+			</ScrollFrame>
+		</Frames>
+	</Frame>
+</Ui>

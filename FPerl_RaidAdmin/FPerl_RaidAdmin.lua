@@ -3,7 +3,6 @@
 
 local AddonName = ...
 
-FPerl.DefaultPoints.FPerl_CheckAnchor = {{"CENTER", "UIParent", "CENTER", 0, 0}}
 FPerl.DefaultPoints.FPerl_AdminFrameAnchor = {{"CENTER", "UIParent", "CENTER", 0, 0}}
 FPerl.DefaultPoints.FPerl_RosterTextAnchor = {{"CENTER", "UIParent", "CENTER", 0, -270}}
 
@@ -15,21 +14,20 @@ local function MenuEntry(text, frameName)
 	})
 end
 MenuEntry(FPERL_MINIMENU_RAIDAD, "FPerl_AdminFrame")
-MenuEntry(FPERL_MINIMENU_ITEMCHK, "FPerl_Check")
 MenuEntry(FPERL_MINIMENU_ROSTERTEXT, "FPerl_RosterText")
 
-local SavedRoster = nil
-local XswapCount = 0
-local XmoveCount = 0
-local XPendingRosters = 0
-local WaitingForRoster
-local XFinishedLoad
+local SavedRoster -- the roster being loaded, nil when no load runs
+local Pending -- the last move: {name, group (before the move), time}, until the client reports it
+local LOAD_TIMEOUT = 5 -- seconds a move may stay unreported before the load stops
 
 -- AdminCommands
 local function AdminCommands(msg)
 	local args = {}
 	for value in string.gmatch(msg, "[^ ]+") do
-		tinsert(args, string.lower(value))
+		tinsert(args, value)
+	end
+	if (args[1]) then
+		args[1] = string.lower(args[1])
 	end
 
 	if (not args[1]) then
@@ -104,7 +102,6 @@ local function AdminStartup(self)
 	Defaults()
 	FPerl_AdminFrame_TitleBar_Pin:SetButtonTex()
 
-	FPerl.RaidAdmin.CheckSetup()
 	FPerl.RaidAdmin.AdminSetupFrames()
 
 	FPerl.RegisterScalableFrame(self, FPerl_AdminFrameAnchor)
@@ -125,13 +122,8 @@ end
 
 -- FPerl.RaidAdmin.AdminSetupFrames()
 function FPerl.RaidAdmin.AdminSetupFrames()
-	SetupFrameSimple(FPerl_Check)
-	SetupFrameSimple(FPerl_CheckListItems)
-	SetupFrameSimple(FPerl_CheckListPlayers)
-
 	SetupFrameSimple(FPerl_AdminFrame)
 
-	FPerl_Check:SetAlpha(FPerlRaidAdminDB.Transparency)
 	FPerl_AdminFrame:SetAlpha(FPerlRaidAdminDB.Transparency)
 
 	FPerl.RaidAdmin.AdminSetupFrames = nil
@@ -147,7 +139,7 @@ function FPerl.RaidAdmin.AdminCheckMyRank()
 	if (FPerlRaidAdminDB.AutoHideShow == 1) then
 		if (IsInRaid()) then
 			local me = UnitName("player")
-			for i = 1,GetNumGroupMembers() do
+			for i = 1, GetNumGroupMembers() do
 				local name, rank = GetRaidRosterInfo(i)
 				if (name == me) then
 					if (rank > 0) then
@@ -172,6 +164,7 @@ local function ToggleAuto()
 		FPerlRaidAdminDB.AutoHideShow = 1
 	end
 	FPerl.RaidAdmin.AdminCheckMyRank()
+	return true
 end
 
 -- FPerl.RaidAdmin.SaveRoster
@@ -179,14 +172,16 @@ function FPerl.RaidAdmin.SaveRoster(saveName)
 
 	if (not saveName or saveName == "") then
 		local hours, mins = GetGameTime()
-		saveName = hours..":"..mins
+		saveName = format("%02d:%02d", hours, mins)
 	end
 
 	local Roster = {}
 
-	for i = 1,GetNumGroupMembers() do
+	for i = 1, GetNumGroupMembers() do
 		local name, _, subgroup, _, _, fileName = GetRaidRosterInfo(i)
-		Roster[name] = {group = subgroup, class = fileName}
+		if (name) then
+			Roster[name] = {group = subgroup, class = fileName}
+		end
 	end
 
 	if (not FPerlRaidAdminDB.SavedRosters) then
@@ -199,147 +194,93 @@ function FPerl.RaidAdmin.SaveRoster(saveName)
 	return true
 end
 
-local function LoadRoster()
-	local swapCount = 0
-	local moveCount = 0
-	local CurrentRoster = {}
-	local FreeFloating = {}
+-- FPerl.RaidAdmin.CanMoveMembers
+-- The leader and assistants may move members (Blizzard_RaidUI's RaidGroupButton_OnDragStart); no move in combat.
+function FPerl.RaidAdmin.CanMoveMembers()
+	return (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")) and not InCombatLockdown()
+end
 
-	-- Store the current raid roster, and a list of players in the raid, but not in the saved roster
-	for i = 1,GetNumGroupMembers() do
-		local name, _, subgroup, _, _, fileName = GetRaidRosterInfo(i)
-		CurrentRoster[name] = {index = i, group = subgroup, class = fileName}
-
-		if (not SavedRoster[name]) then
-			-- Not in the saved roster, so doesn't matter where
-			FreeFloating[name] = {group = subgroup, class = fileName}
+local function MemberGroup(name)
+	for i = 1, GetNumGroupMembers() do
+		local n, _, subgroup = GetRaidRosterInfo(i)
+		if (n == name) then
+			return subgroup
 		end
 	end
+end
 
-	local function Swap(a, b)
-	if (CurrentRoster[a] and CurrentRoster[b]) then
-		SwapRaidSubgroup(CurrentRoster[a].index, CurrentRoster[b].index)
-		local save = CurrentRoster[b].group
-		CurrentRoster[b].group = CurrentRoster[a].group
-		CurrentRoster[b].moved = true
-		CurrentRoster[a].group = save
-		CurrentRoster[a].moved = true
-
-		if (FreeFloating[a]) then
-			FreeFloating[a].group = CurrentRoster[a].group
+-- NextMove
+-- The first saved member, in raid order, not in its saved group: into that group if it has room, else swapped with
+-- one of its members who is misplaced or not saved, one whose saved group is the mover's own first. A placed member is
+-- never moved again, so each move places one more. Returns mover, swap partner (nil for a move into room), or nil.
+local function NextMove()
+	local members, count, present = {}, {}, {}
+	for i = 1, GetNumGroupMembers() do
+		local name, _, subgroup, _, _, class = GetRaidRosterInfo(i)
+		if (name) then
+			local saved = SavedRoster[name]
+			tinsert(members, {index = i, name = name, group = subgroup, class = class, want = saved and saved.group, free = not saved})
+			count[subgroup] = (count[subgroup] or 0) + 1
+			present[name] = true
 		end
-		if (FreeFloating[b]) then
-			FreeFloating[b].group = CurrentRoster[b].group
+	end
+	-- A saved player not in the raid gives the place to an unsaved member of the same class. Saved names in name order,
+	-- members in raid order, so the pairing is the same at every step.
+	local absent = {}
+	for name, saved in pairs(SavedRoster) do
+		if (not present[name]) then
+			tinsert(absent, name)
 		end
-
-		swapCount = swapCount + 1
 	end
-	end
-
-	local function Move(name, target)
-		SetRaidSubgroup(CurrentRoster[name].index, target)
-		CurrentRoster[name].group = target
-		CurrentRoster[name].moved = true
-		if (FreeFloating[name]) then
-			FreeFloating[name].group = target
-		end
-
-		moveCount = moveCount + 1
-	end
-
-	local function GroupCount(grp)
-		local count = 0
-		for name,entry in pairs(CurrentRoster) do
-			if (entry.group == grp) then
-				count = count + 1
-			end
-		end
-		return count
-	end
-
-	for nameSaved, saved in pairs(SavedRoster) do
-	local name = nameSaved
-	local group = saved.group
-
-		if (not CurrentRoster[name]) then
-		-- Saved player not in raid, so find someone of the same class in the free floater list
-		for floaterName,floater in pairs(FreeFloating) do
-			if (floater.class == saved.class) then
-				name = floaterName
-				FreeFloating[name] = nil
+	sort(absent)
+	for _, name in ipairs(absent) do
+		local saved = SavedRoster[name]
+		for _, m in ipairs(members) do
+			if (m.free and saved.class and m.class == saved.class) then
+				m.free = nil
+				m.want = saved.group
 				break
 			end
 		end
 	end
-
-		if (CurrentRoster[name] and not CurrentRoster[name].moved) then
-			if (CurrentRoster[name].group == group) then
-				CurrentRoster[name].moved = true -- They're in right group already
-			elseif (not FreeFloating[name]) then
-			-- First see if we can directly swap any 2 players
-				local swapName
-				for name2, saved2 in pairs(SavedRoster) do
-					if (name ~= name2) then
-						if (CurrentRoster[name] and CurrentRoster[name].group == saved2.group) then
-							if (CurrentRoster[name2] and CurrentRoster[name2].group == group) then
-								swapName = name2
-								break
-							end
-						end
-
+	for _, m in ipairs(members) do
+		if (m.want and m.want ~= m.group) then
+			if ((count[m.want] or 0) < 5) then
+				return m
+			end
+			local other
+			for _, o in ipairs(members) do
+				if (o.group == m.want and o.want ~= m.want) then
+					if (o.want == m.group) then
+						return m, o
 					end
-				end
-
-				if (swapName) then
-					Swap(name, swapName)
-				else
-				local done
-					-- Nothing suitable found to swap, see if target group has space
-					if (GroupCount(group) < 5) then
-						Move(name, group)
-					done = true
-					end
-
-					-- No space in target group, put them anywhere
-					if (not done) then
-						for i = 1,8 do
-							if (CurrentRoster[name].group ~= i and GroupCount(i) < 5) then
-								Move(name, i)
-							done = true
-								break
-							end
-						end
-					end
-
-					if (not done) then
-					-- Nothing done yet, see if we can swap a free floater
-					local free
-					for name2, group in pairs(FreeFloating) do
-						if (group ~= CurrentRoster[name2].group) then
-							free = name2
-							break
-						end
-					end
-						if (free) then
-							Swap(CurrentRoster[name].index, CurrentRoster[free].index)
-						else
-						-- Couldn't put them anywhere, add them to floater list
-							FreeFloating[name] = group
-						end
-					end
+					other = other or o
 				end
 			end
+			if (other) then
+				return m, other
+			end
 		end
-		end
+	end
+end
 
-	if (moveCount == 0 and swapCount == 0) then
+-- LoadStep
+-- Makes one move; the next waits for GROUP_ROSTER_UPDATE showing it, since the client answers after a server round trip.
+local function LoadStep()
+	local m, other
+	if (FPerl.RaidAdmin.CanMoveMembers()) then
+		m, other = NextMove()
+	end
+	if (not m) then
 		FPerl.RaidAdmin.StopLoad()
+		return
+	end
+	Pending = {name = m.name, group = m.group, time = GetTime()}
+	C_Timer.After(LOAD_TIMEOUT + 0.1, FPerl.RaidAdmin.LoadTimeout) -- a timer, so the timeout also runs while the admin frame is hidden
+	if (other) then
+		SwapRaidSubgroup(m.index, other.index)
 	else
-		WaitingForRoster = GetTime()
-		XswapCount = XswapCount + swapCount
-		XmoveCount = XmoveCount + moveCount
-		XPendingRosters = XPendingRosters + swapCount
-		XPendingRosters = XPendingRosters + moveCount
+		SetRaidSubgroup(m.index, m.want)
 	end
 end
 
@@ -350,13 +291,9 @@ function FPerl.RaidAdmin.AdminOnEvent(self, event, ...)
 	if (event == "GROUP_ROSTER_UPDATE") then
 		FPerl_AdminFrame_Controls:Details()
 
-		if (WaitingForRoster) then
-			if (not XFinishedLoad) then
-				XPendingRosters = XPendingRosters - 1
-				if (XPendingRosters < 1) then
-					LoadRoster()
-				end
-			end
+		-- Other roster changes fire this too: step only once the pending move shows, so a swap is not sent twice.
+		if (Pending and MemberGroup(Pending.name) ~= Pending.group) then
+			LoadStep()
 		end
 
 	elseif (event == "ADDON_LOADED") then
@@ -370,12 +307,10 @@ function FPerl.RaidAdmin.AdminOnEvent(self, event, ...)
 	end
 end
 
--- FPerl.RaidAdmin.AdminOnUpdate
-function FPerl.RaidAdmin.AdminOnUpdate(self, elapsed)
-	if (WaitingForRoster) then
-		if (GetTime() > WaitingForRoster + 5) then
-			FPerl.RaidAdmin.StopLoad()
-		end
+-- FPerl.RaidAdmin.LoadTimeout
+function FPerl.RaidAdmin.LoadTimeout()
+	if (Pending and GetTime() > Pending.time + LOAD_TIMEOUT) then
+		FPerl.RaidAdmin.StopLoad()
 	end
 end
 
@@ -386,14 +321,19 @@ function FPerl.RaidAdmin.LoadRoster(loadName)
 	end
 
 	SavedRoster = FPerlRaidAdminDB.SavedRosters[loadName]
+	if (not SavedRoster and loadName) then
+		local lower = string.lower(loadName)
+		for name, roster in pairs(FPerlRaidAdminDB.SavedRosters) do
+			if (string.lower(name) == lower) then
+				SavedRoster = roster
+				break
+			end
+		end
+	end
 	if (SavedRoster) then
 		FPerl_AdminFrame_Controls_StopLoad:Show()
 		FPerl_AdminFrame_Controls_LoadRoster:Hide()
-
-		XFinishedLoad = false
-		WaitingForRoster = nil
-		XPendingRosters = 0
-		LoadRoster()
+		LoadStep()
 	else
 		if (not loadName) then
 			FPerl.Message(FPERL_NO_ROSTER_NAME_GIVEN)
@@ -410,10 +350,8 @@ function FPerl.RaidAdmin.StopLoad()
 	FPerl_AdminFrame_Controls_StopLoad:Hide()
 	FPerl_AdminFrame_Controls_LoadRoster:Show()
 
-	XFinishedLoad = true
-	WaitingForRoster = nil
+	Pending = nil
 	SavedRoster = nil
-	XPendingRosters = 0
 
 	FPerl_AdminFrame_Controls:Details()
 end
@@ -437,12 +375,12 @@ function FPerl.RaidAdmin.AdminCountDifferences(rosterName)
 
 	local count = 0
 
-	SavedRoster = FPerlRaidAdminDB.SavedRosters[rosterName]
-	if (SavedRoster) then
-		for i = 1,GetNumGroupMembers() do
+	local roster = FPerlRaidAdminDB.SavedRosters[rosterName]
+	if (roster) then
+		for i = 1, GetNumGroupMembers() do
 			local name, _, subgroup = GetRaidRosterInfo(i)
-			if (SavedRoster[name]) then
-				if (SavedRoster[name].group ~= subgroup) then
+			if (roster[name]) then
+				if (roster[name].group ~= subgroup) then
 					count = count + 1
 				end
 			else
@@ -476,7 +414,7 @@ function FPerl.RaidAdmin.AdminControlsOnLoad(self)
 		local find = FPerl_AdminFrame_Controls_Edit:GetText()
 
 		local Offset = FPerl_AdminFrame_Controls_RosterScrollBarScrollBar:GetValue() + 1
-		for name,roster in pairs(FPerlRaidAdminDB.SavedRosters) do
+		for name, roster in pairs(FPerlRaidAdminDB.SavedRosters) do
 			if (index >= Offset) then
 				local f = _G["FPerl_AdminFrame_Controls_Roster"..line]
 				if (f) then
@@ -492,7 +430,7 @@ function FPerl.RaidAdmin.AdminControlsOnLoad(self)
 			end
 			index = index + 1
 		end
-		for i = line,5 do
+		for i = line, 5 do
 			local f = _G["FPerl_AdminFrame_Controls_Roster"..i]
 			if (f) then
 				f:SetText("")
@@ -519,7 +457,7 @@ function FPerl.RaidAdmin.AdminControlsOnLoad(self)
 		local line = 1
 		local find = FPerl_AdminFrame_Controls_Edit:GetText()
 		local Offset = FPerl_AdminFrame_Controls_RosterScrollBarScrollBar:GetValue()
-			for name,roster in pairs(FPerlRaidAdminDB.SavedRosters) do
+			for name, roster in pairs(FPerlRaidAdminDB.SavedRosters) do
 				if (index - 1 >= Offset) then
 					local f = _G["FPerl_AdminFrame_Controls_Roster"..line]
 					if (not f) then
@@ -528,7 +466,7 @@ function FPerl.RaidAdmin.AdminControlsOnLoad(self)
 					if (name == find) then
 						f:LockHighlight()
 						FPerl_AdminFrame.Valid = true
-						if (UnitIsGroupAssistant("player") or UnitIsGroupLeader("player")) then
+						if (FPerl.RaidAdmin.CanMoveMembers()) then
 							FPerl_AdminFrame_Controls_LoadRoster:Enable()
 						end
 						FPerl_AdminFrame_Controls_DeleteRoster:Enable()

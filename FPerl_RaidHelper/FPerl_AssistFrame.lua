@@ -12,7 +12,6 @@ local doUpdate					-- In cases where we get multiple UNIT_TARGET events in 1 fra
 local friendlyUnitList = {"player", "pet"}
 local enemyUnitList = {}			-- Players with mobs targetted that target me
 local wholeEnemyUnitList = { }			-- Players with mobs targetted
-local currentPlayerAggro = { }
 
 local GetNumGroupMembers = GetNumGroupMembers
 local GetNumSubgroupMembers = GetNumSubgroupMembers
@@ -33,6 +32,7 @@ function FPerl.RaidHelper.AssistsOnLoad(self)
 	self:RegisterEvent("PLAYER_ENTERING_WORLD")
 	self:RegisterEvent("PLAYER_DEAD")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED")
+	self:RegisterEvent("UNIT_THREAT_SITUATION_UPDATE")
 
 	self:SetScript("OnEvent", FPerl.RaidHelper.AssistsOnEvent)
 	self:SetScript("OnMouseDown", FPerl.RaidHelper.AssistsMouseDown)
@@ -42,13 +42,17 @@ function FPerl.RaidHelper.AssistsOnLoad(self)
 end
 
 -- FPerl.RaidHelper.SetFrameSides
+-- The window shows only in a group: solo, no group member assists or targets the player
 function FPerl.RaidHelper.SetFrameSides()
-	if (FPerl_Assists_Frame.LastSetView and FPerl_Assists_Frame.LastSetView[1] == FPerlRaidHelperDB.AssistsFrame and FPerl_Assists_Frame.LastSetView[2] == FPerlRaidHelperDB.TargettingFrame) then
+	local grouped = IsInGroup()
+	if (FPerl_Assists_Frame.LastSetView and FPerl_Assists_Frame.LastSetView[1] == FPerlRaidHelperDB.AssistsFrame
+		and FPerl_Assists_Frame.LastSetView[2] == FPerlRaidHelperDB.TargettingFrame
+		and FPerl_Assists_Frame.LastSetView[3] == grouped) then
 		-- Frames the same from last time
 		return
 	end
 
-	if (FPerlRaidHelperDB.AssistsFrame == 1 or FPerlRaidHelperDB.TargettingFrame == 1) then
+	if (grouped and (FPerlRaidHelperDB.AssistsFrame == 1 or FPerlRaidHelperDB.TargettingFrame == 1)) then
 		FPerl_Assists_Frame:Show()
 
 		FPerl_Target_Targetting_ScrollFrame:ClearAllPoints()
@@ -86,7 +90,7 @@ function FPerl.RaidHelper.SetFrameSides()
 		FPerl_Assists_Frame:Hide()
 	end
 
-	FPerl_Assists_Frame.LastSetView = {FPerlRaidHelperDB.AssistsFrame, FPerlRaidHelperDB.TargettingFrame}
+	FPerl_Assists_Frame.LastSetView = {FPerlRaidHelperDB.AssistsFrame, FPerlRaidHelperDB.TargettingFrame, grouped}
 end
 
 -- FPerl.RaidHelper.ToggleAssistsFrame(param)
@@ -174,7 +178,7 @@ function FPerl.RaidHelper.MakeAssistsString(List, title)
 		end
 		sort(List, SortByClass)
 
-		for i,unit in ipairs(List) do
+		for i, unit in ipairs(List) do
 			if (not any) then
 				if (unit[2] == "") then
 					text = text.."|c00FF0000"..unit[1]
@@ -240,7 +244,8 @@ end
 -- FPerl.RaidHelper.AssistsMouseDown
 function FPerl.RaidHelper.AssistsMouseDown(self, button, param)
 	if (button == "LeftButton") then
-		if (not FPerlRaidHelperDB or not FPerlRaidHelperDB.AssistPinned or (IsAltKeyDown() and IsControlKeyDown() and IsShiftKeyDown())) then
+		if (not FPerlRaidHelperDB or not FPerlRaidHelperDB.AssistPinned
+			or (IsAltKeyDown() and IsControlKeyDown() and IsShiftKeyDown())) then
 			FPerl_Assists_FrameAnchor:StartMoving()
 		end
 
@@ -325,11 +330,29 @@ function FPerl.RaidHelper.AssistsOnEvent(self, event, unit)
 		FPerl_AssistPin:SetButtonTex()
 	elseif (event == "GROUP_ROSTER_UPDATE") then
 		MakeFriendlyUnitList()
+		if (FPerlRaidHelperDB) then
+			FPerl.RaidHelper.SetFrameSides()
+		end
 		doUpdate = true
+	elseif (event == "UNIT_THREAT_SITUATION_UPDATE") then
+		FPerl.RaidHelper.ThreatChanged(unit)
 	elseif (event == "PLAYER_DEAD" or event == "PLAYER_REGEN_ENABLED") then
-		currentPlayerAggro = { }
 		if (FPerl_Highlight) then
 			FPerl_Highlight:ClearAll("AGGRO")
+		end
+		FPerl.RaidHelper.ThreatChanged("player")
+		FPerl.RaidHelper.ThreatChanged("pet")
+		local n = GetNumGroupMembers()
+		if (IsInRaid()) then
+			for i = 1, n do
+				FPerl.RaidHelper.ThreatChanged("raid"..i)
+				FPerl.RaidHelper.ThreatChanged("raidpet"..i)
+			end
+		else
+			for i = 1, n - 1 do
+				FPerl.RaidHelper.ThreatChanged("party"..i)
+				FPerl.RaidHelper.ThreatChanged("partypet"..i)
+			end
 		end
 		FPerl.RaidHelper.UpdateAssists()
 		FPerl.RaidHelper.ShowAssists()
@@ -348,7 +371,7 @@ local UpdateTime = 0
 function FPerl.RaidHelper.AssistsOnUpdate(self, arg1)
 	UpdateTime = arg1 + UpdateTime
 	if (doUpdate or UpdateTime >= 0.2) then
-		if (doUpdate or #enemyUnitList > 0) then
+		if (doUpdate or next(enemyUnitList)) then
 			doUpdate = false
 			FPerl.RaidHelper.UpdateAssists()
 			FPerl.RaidHelper.ShowAssists()
@@ -382,16 +405,6 @@ local function AddEnemy(anyEnemy, FoundEnemy, name)
 	if (not FoundEnemyBefore(wholeEnemyUnitList, name)) then
 		if (UnitExists(namet)) then
 			wholeEnemyUnitList[name] = true
-
-			if (FPerl_Highlight and conf and conf.highlight.AGGRO) then
-				-- namett is doubly indirect, so these booleans can be secret.
-				if (FPerl.SafeBool(UnitInRaid(namett), false) or FPerl.SafeBool(UnitInParty(namett), false)) then
-					local aggroName = UnitName(namett)
-					if (aggroName and FPerl.CanAccess(aggroName)) then
-						currentPlayerAggro[aggroName] = UnitGUID(namett)
-					end
-				end
-			end
 		end
 	end
 
@@ -399,11 +412,6 @@ local function AddEnemy(anyEnemy, FoundEnemy, name)
 	-- UnitIsUnit on it can return a secret boolean.
 	if (FPerl.SafeBool(UnitIsUnit("player", namett), false)) then
 		if (not FoundEnemyBefore(FoundEnemy, name)) then
-			if (not playerAggro and FPerlRaidHelperDB.AggroWarning == 1) then
-				playerAggro = true
-				FPerl_AggroPlayer:Show()
-			end
-
 			FoundEnemy[name] = true
 			tinsert(targetting, {UnitName(namet), ""})
 			return true
@@ -417,9 +425,6 @@ local function AddEnemy(anyEnemy, FoundEnemy, name)
 			tinsert(assists, {UnitName(namet), ""})
 			return true
 		end
-	elseif (not petAggro and FPerlRaidHelperDB.AggroWarning == 1 and UnitExists(namett) and FPerl.SafeBool(UnitIsUnit("pet", namett), false)) then
-		petAggro = true
-		FPerl_AggroPet:Show()
 	end
 
 	return false
@@ -431,8 +436,6 @@ local HealerClasses = {PRIEST = true, SHAMAN = true, PALADIN = true, DRUID = tru
 function FPerl.RaidHelper.UpdateAssists()
 	wholeEnemyUnitList = { }
 
-	local oldPlayerAggro = currentPlayerAggro
-	currentPlayerAggro = { }
 	if (FPerlRaidHelperDB and FPerlRaidHelperDB.TargetCounters == 0) then
 		if (FPerl_Target_AssistFrame) then
 			FPerl_Target_AssistFrame:Hide()
@@ -457,12 +460,12 @@ function FPerl.RaidHelper.UpdateAssists()
 	assists = { }
 	targetting = { }
 
-	playerAggro, petAggro = false, false
-
 	local targetname = UnitName("target")
 	for i, name in pairs(friendlyUnitList) do
 		if (UnitExists(name.."target") and not UnitIsDeadOrGhost(name)) then
 			local _, engClass = UnitClass(name)
+			-- a secret class cannot index a table or join a string: list the member like an unknown class
+			if (FPerl.IsSecret(engClass)) then engClass = "" end
 
 			-- name.."target" is an indirect unit, so these
 			-- UnitIsUnit/UnitCanAttack booleans can be secret.
@@ -496,20 +499,10 @@ function FPerl.RaidHelper.UpdateAssists()
 	if (enemyFlag) then
 		-- "focustarget" is indirect, so these booleans can be
 		-- secret. Default to "friend"/"not a match" so
-		-- an unreadable state just skips the aggro warning rather than
-		-- risking a false one.
+		-- an unreadable state counts no enemy.
 		if (not FPerl.SafeBool(UnitIsFriend("player", "focus"), true)) then
 			if (FPerl.SafeBool(UnitIsUnit("player", "focustarget"), false)) then
-				if (FPerl_Highlight and conf and conf.highlight.AGGRO) then
-					currentPlayerAggro[UnitName("player")] = UnitGUID("player")
-				end
-
 				if (not FoundEnemyBefore(FoundEnemy, "focus")) then
-					if (not playerAggro and FPerlRaidHelperDB.AggroWarning == 1) then
-						playerAggro = true
-						FPerl_AggroPlayer:Show()
-					end
-
 					FoundEnemy["focus"] = true
 					tinsert(targetting, {UnitName("focus"), ""})
 					anyEnemy = true
@@ -521,29 +514,13 @@ function FPerl.RaidHelper.UpdateAssists()
 
 	FPerl_Assists_Frame.assists, FPerl_Assists_Frame.targetting = assists, targetting
 
-	if (playerAggro or petAggro) then
-		FPerl_Aggro:Show()
-	end
-
 	enemyUnitList = FoundEnemy
-
-	if (FPerl_Highlight and conf and conf.highlight.AGGRO) then
-		for k, v in pairs(oldPlayerAggro) do
-			if (not currentPlayerAggro[k]) then
-				FPerl_Highlight:Remove(v, "AGGRO")
-			end
-		end
-		for k, v in pairs(currentPlayerAggro) do
-			if (not oldPlayerAggro[k]) then
-				FPerl_Highlight:Add(v, "AGGRO", 0)
-			end
-		end
-	end
 
 	if (FPerlRaidHelperDB and FPerlRaidHelperDB.ShowTargetCounters == 1) then
 		if (FPerl_Player_TargettingFrame) then
 			if (FPerl_Player) then
-				local color = (conf and conf.colour.border) or (FPerlRaidHelperDB and FPerlRaidHelperDB.BorderColour) or {r = 0.5, g = 0.5, b = 0.5}
+				local color = (conf and conf.colour.border) or (FPerlRaidHelperDB and FPerlRaidHelperDB.BorderColour)
+					or {r = 0.5, g = 0.5, b = 0.5}
 
 				if (anyEnemy) then
 					FPerl_Player_TargettingFrame:SetBackdropBorderColor(1, 0.2, 0.2, color.a)
@@ -591,9 +568,35 @@ function FPerl.RaidHelper.UpdateAssists()
 
 end
 
--- FPerl.RaidHelper.AssistsGetEnemyUnitList
-function FPerl.RaidHelper.AssistsGetEnemyUnitList()
-	return wholeEnemyUnitList
+-- FPerl.RaidHelper.ThreatChanged(unit)
+-- Threat status 2 or 3: a mob is attacking the unit. The status stays readable in combat; the threat values do not.
+-- The player's and the pet's status drive the aggro warning; every unit's status drives its aggro glow.
+function FPerl.RaidHelper.ThreatChanged(unit)
+	if (not unit) then
+		return
+	end
+	local aggro = (UnitThreatSituation(unit) or 0) >= 2
+
+	if (unit == "player" or unit == "pet") then
+		local warn = aggro and FPerlRaidHelperDB ~= nil and FPerlRaidHelperDB.AggroWarning == 1
+		if (unit == "player") then
+			playerAggro = warn
+		else
+			petAggro = warn
+		end
+		if (warn) then
+			_G[(unit == "player" and "FPerl_AggroPlayer") or "FPerl_AggroPet"]:Show()
+			FPerl_Aggro:Show()
+		end
+	end
+
+	if (FPerl_Highlight and conf and conf.highlight.AGGRO) then
+		if (aggro) then
+			FPerl_Highlight:Add(UnitGUID(unit), "AGGRO", 0)
+		else
+			FPerl_Highlight:Remove(UnitGUID(unit), "AGGRO")
+		end
+	end
 end
 
 -- FPerl.RaidHelper.StartAssists

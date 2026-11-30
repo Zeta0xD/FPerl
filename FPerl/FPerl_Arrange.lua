@@ -101,7 +101,8 @@ FPerl.On("PLAYER_REGEN_ENABLED", FPerl.ArrangeBarUpdate)
 -- Unlocked, the frames that are empty without a unit show the player, so they can be arranged.
 -- Only the non-secure side switches (partyid, parentid, the unit events); the secure `unit`
 -- attribute stays, so a click does what it always does.
-local previewFrames = {"FPerl_Target", "FPerl_TargetTarget", "FPerl_TargetTargetTarget", "FPerl_Focus", "FPerl_FocusTarget", "FPerl_PetTarget"}
+local previewFrames = {"FPerl_Target", "FPerl_TargetTarget", "FPerl_TargetTargetTarget", "FPerl_Focus", "FPerl_FocusTarget",
+	"FPerl_PetTarget"}
 
 local function redraw(f)
 	if (f.parentid) then

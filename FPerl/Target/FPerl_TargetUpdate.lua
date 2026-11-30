@@ -233,7 +233,8 @@ end
 -- CheckDebuffs
 local function CheckDebuffs(self)
 	if (self.conf.highlightDebuffs.enable) then
-		if (self.conf.highlightDebuffs.who == 1 or (self.conf.highlightDebuffs.who == 2 and UnitCanAssist("player", self.partyid)) or (self.conf.highlightDebuffs.who == 3 and not UnitCanAssist("player", self.partyid))) then
+		if (self.conf.highlightDebuffs.who == 1 or (self.conf.highlightDebuffs.who == 2 and UnitCanAssist("player", self.partyid))
+			or (self.conf.highlightDebuffs.who == 3 and not UnitCanAssist("player", self.partyid))) then
 			FPerl.CheckDebuffs(self, self.partyid)
 		else
 			FPerl.CheckDebuffs(self, self.partyid, true)

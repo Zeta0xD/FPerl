@@ -156,7 +156,8 @@ local function applyGroupVisibility()
 			end
 		end
 		for i, header in ipairs(FPerl.Raid.Headers) do
-			header:SetShown(rconf.group[i] and enable and (i < 9 or rconf.sortByClass) and not (small and FPerl.Raid.Initialized) and true or false)
+			header:SetShown(rconf.group[i] and enable and (i < 9 or rconf.sortByClass)
+				and not (small and FPerl.Raid.Initialized) and true or false)
 		end
 	end
 

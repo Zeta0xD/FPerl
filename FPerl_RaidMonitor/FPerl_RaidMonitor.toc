@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## IconTexture: Interface\AddOns\FPerl\FPerlIcon
-## Version: 1.4.0
+## Version: 1.5.0
 ## Author: Zeta0xD; based on work by Ziliya, Resike, Halfdays, Zek and Nymbia
 ## Title: F-Perl |cffeda55fRaid Monitor|r
-## Notes: Provides a casting monitor and mana status window.
+## Notes: Shows raid healer casts, their targets and mana bars.
 ## SavedVariablesPerCharacter: FPerlRaidMonitorDB, ZPerlRaidMonConfig
 ## RequiredDeps: FPerl
 

@@ -135,14 +135,15 @@ local function SetupUnitFrameList(frame, subList, keepAlpha)
 			o = "VERTICAL"
 		end
 
-		gradient = {o, conf.colour.gradient.e.r, conf.colour.gradient.e.g, conf.colour.gradient.e.b, conf.colour.gradient.e.a, conf.colour.gradient.s.r, conf.colour.gradient.s.g, conf.colour.gradient.s.b, conf.colour.gradient.s.a}
+		gradient = {o, conf.colour.gradient.e.r, conf.colour.gradient.e.g, conf.colour.gradient.e.b, conf.colour.gradient.e.a,
+			conf.colour.gradient.s.r, conf.colour.gradient.s.g, conf.colour.gradient.s.b, conf.colour.gradient.s.a}
 	end
 
 	if (type(subList) == "table") then
 		if (not keepAlpha) then
 			frame:SetAlpha(conf.transparency.frame)
 		end
-		for k,v in pairs(subList) do
+		for k, v in pairs(subList) do
 			SetupUnitFrame(v)
 		end
 	else
@@ -482,7 +483,7 @@ function FPerl.StatsFrameSetup(self, others, offset)
 
 		local lastBar = manaBar
 		local tickerSpace = needTicker * 1.5
-		for i,bar in pairs(otherBars) do
+		for i, bar in pairs(otherBars) do
 			if (bar:IsShown()) then
 				bar:ClearAllPoints()
 
@@ -629,8 +630,8 @@ FPerl.RegisterOptionChanger(function()
 end, nil, "minimap")
 local headAppliers = {"barcolours", "bartextures", "skin", "framealpha", "highlighttex", "custom"}
 
--- FPerl.Apply(names): runs the named appliers, those from FPerl.RegisterApplier first, then the core pieces, then the changers in registration order,
--- then the text transparency; "full" is FPerl.OptionActions. Deferred whole until combat ends, as
+-- FPerl.Apply(names): runs the named appliers, those from FPerl.RegisterApplier first, then the core pieces, then the changers in
+-- registration order, then the text transparency; "full" is FPerl.OptionActions. Deferred whole until combat ends, as
 -- FPerl.OptionActions is; names asked for during combat are merged into one run.
 local queued
 local function applyQueued()

@@ -1,11 +1,6 @@
 
 FPERL_RAID_MONITOR_TITLE				= "Casting Monitor"
-FPERL_RAID_MONITOR_TOTALS				= "Toggle display of Totals and Statistics"
-
-FPERL_RAID_MONITOR_STATS_RAID_MANA		= "Raid Mana"
-FPERL_RAID_MONITOR_STATS_HIGH_MANA		= "High Mana"
-FPERL_RAID_MONITOR_STATS_LOW_MANA		= "Low Mana"
-FPERL_RAID_MONITOR_STATS_RAID_HEALTH	= "Raid Health"
+FPERL_RAID_MONITOR_RAIDONLY			= "The casting monitor shows in a raid."
 
 FPERL_MONITOR_LEFTCLICK					= "|c00FFFFFFLeft Click|r to %s"
 FPERL_MONITOR_RIGHTCLICK				= "|c00FFFFFFRight Click|r to %s"

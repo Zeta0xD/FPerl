@@ -153,8 +153,9 @@ for i, x in ipairs({0, 80, 160, 240, 320, 400, 480, 560, 640, 720, 800, 880, 880
 	FPerl.DefaultPoints["FPerl_Raid_Title"..i] = TopLeft(x, -715)
 end
 -- The defaults keep clear of Blizzard's default HUD (minimap, buffs and tracker top right, chat bottom left, bars bottom,
--- widgets top centre): unit frames top left, party down the left side above the chat, Focus below the target of target. Raid groups 1-4 in a row
--- right of the party column, 5-8 under them (a group is 80 x 226); titles 9-13 hold no members and keep the row above.
+-- widgets top centre): unit frames top left, party down the left side above the chat, Focus below the target of target.
+-- Raid groups 1-4 in a row right of the party column, 5-8 under them (a group is 80 x 226); titles 9-13 hold no members and
+-- keep the row above.
 for i = 1, 8 do
 	FPerl.DefaultPoints["FPerl_Raid_Title"..i] = TopLeft(350 + (i - 1) % 4 * 80, i <= 4 and -405 or -635)
 end
@@ -200,10 +201,11 @@ function FPerl.RestoreAllPositions()
 	local table = FPerl.GetSavePositionTable()
 	if (table) then
 		for k in pairs(table) do
-			if (k == "FPerl_Runes" or k == "FPerl_RaidHelper_Frame" or k == "FPerl_RaidMonitor_Frame" or k == "FPerl_Check" or k == "FPerl_AdminFrame" or k == "FPerl_Assists_Frame") then
+			if (k == "FPerl_Runes" or k == "FPerl_RaidHelper_Frame" or k == "FPerl_RaidMonitor_Frame" or k == "FPerl_Check"
+				or k == "FPerl_CheckAnchor" or k == "FPerl_AdminFrame" or k == "FPerl_Assists_Frame") then
 				-- An entry under one of these names is stale: these frames are placed through their
-				-- anchors (FPerl_MTList_Anchor, FPerl_RaidMonitor_Anchor, FPerl_CheckAnchor,
-				-- FPerl_AdminFrameAnchor, FPerl_Assists_FrameAnchor), and F-Perl has no FPerl_Runes frame.
+				-- anchors (FPerl_MTList_Anchor, FPerl_RaidMonitor_Anchor, FPerl_AdminFrameAnchor,
+				-- FPerl_Assists_FrameAnchor), and F-Perl has no FPerl_Runes, FPerl_Check or FPerl_CheckAnchor frame.
 				table[k] = nil
 			else
 				names[k] = true
@@ -307,7 +309,8 @@ local function scaleMouseChange(self)
 		self.corner.startSize.h = self.corner.frame:GetHeight()
 
 		if (scaleIndication and scaleIndication:IsShown()) then
-			scaleIndication.text:SetFormattedText("|c00FFFF80%d|c00808080x|c00FFFF80%d", self.corner.frame:GetWidth(), self.corner.frame:GetHeight())
+			scaleIndication.text:SetFormattedText("|c00FFFF80%d|c00808080x|c00FFFF80%d", self.corner.frame:GetWidth(),
+				self.corner.frame:GetHeight())
 		end
 
 	elseif (self.corner.scaling) then
