@@ -178,6 +178,7 @@ local function TargetConfigDefault(default, section)
 			size		= 25,
 			rows		= 3,
 			castable	= 0,
+			stealAnim	= 1,			-- the spinning ring around the buffs you can steal
 		},
 		debuffs = {
 			enable		= 1,

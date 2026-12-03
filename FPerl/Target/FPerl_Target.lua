@@ -129,6 +129,8 @@ function FPerl.Target.OnLoad(self, partyid)
 	end
 
 	self.auraCancel = true
+	-- buffs you can steal wear the spinning StealMe ring while buffs.stealAnim is on (FPerl_AuraContainer.lua)
+	self.auraSteal = true
 
 	self.nameFrame:SetAttribute("*type1", "target")
 	self.nameFrame:SetAttribute("type2", "togglemenu")

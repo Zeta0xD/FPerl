@@ -168,6 +168,7 @@ local function auraSettings(id, k, who, ap, main)
 	check(id .. ".bigbuffs", "Big buffs", "Show your own buffs larger.", {path = k .. ".buffs.big", apply = ap})
 	if (main) then
 		check(id .. ".bigstealable", "Big stealable buffs", "Show the buffs you can steal larger.", {path = k .. ".buffs.bigStealable", apply = ap})
+		check(id .. ".stealanim", "Stealable animation", "Show a spinning ring around the buffs you can steal.", {path = k .. ".buffs.stealAnim", apply = ap})
 	else
 		check(id .. ".bigdebuffs", "Big debuffs", "Show your own debuffs larger.", {path = k .. ".debuffs.big", apply = ap})
 	end
@@ -604,7 +605,7 @@ do
 		local function on(suffixes, key)
 			for _, sfx in ipairs(suffixes) do if (byId[pre .. sfx]) then need(pre .. sfx, key) end end
 		end
-		on({"buffside", "buffreverse", "buffsize", "bigbuffs", "bigstealable", "onlymybuffs", "onlymine", "big"}, buffs)
+		on({"buffside", "buffreverse", "buffsize", "bigbuffs", "bigstealable", "stealanim", "onlymybuffs", "onlymine", "big"}, buffs)
 		on({"debuffside", "debuffreverse", "debuffsize", "bigdebuffs", "onlymydebuffs", "halfsize"}, debuffs)
 		if (k ~= "raid") then on({"castable"}, buffs) end
 		on({"curable"}, debuffs)
@@ -650,7 +651,7 @@ do
 		"Scale", "Extra width", "Portrait", "Level", "Class icon", "PvP flag", "Hit indicators", "Hit text position", "Health text",
 		"Health and mana text", "Absorbs", "Heal prediction", "Cast bar", "Cast time text", "Mana bar", "Debuff highlight",
 		"Buffs", "Debuffs", "Buff size", "Debuff size", "Aura size", "Wrap", "Rows", "Buff rows", "Castable only", "Castable buffs only",
-		"Curable only", "Curable debuffs only", "Only my buffs", "Only my debuffs", "Big buffs", "Big stealable buffs", "Big debuffs",
+		"Curable only", "Curable debuffs only", "Only my buffs", "Only my debuffs", "Big buffs", "Big stealable buffs", "Stealable animation", "Big debuffs",
 	}
 	local rank = {}
 	for i, l in ipairs(ORDER) do rank[l] = i + 1 end

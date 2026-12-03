@@ -509,7 +509,8 @@ function FPerl.UnitUpdatePortrait(self, force)
 		-- If a player moves out of range for a 3D portrait, it will show their proper 2D one.
 		-- NPC 3D models inside instances render blank on Forever (ForeverGame.npcPortrait3DInInstances).
 		-- Player 3D models render in instances.
-		if (self.conf.portrait3D and FPerl.SafeBool(UnitIsVisible(self.partyid), false)
+		-- Class icon wins over 3D: choosing it leaves portrait3D set
+		if (not self.conf.classPortrait and self.conf.portrait3D and FPerl.SafeBool(UnitIsVisible(self.partyid), false)
 			and (FPerl.ForeverGame.npcPortrait3DInInstances or not IsInInstance()
 				or FPerl.SafeBool(UnitIsPlayer(self.partyid), false))) then
 			self.portraitFrame.portrait:Hide()
