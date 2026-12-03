@@ -40,7 +40,6 @@ local UnitIsGroupLeader = UnitIsGroupLeader
 local UnitIsUnit = UnitIsUnit
 local UnitLevel = UnitLevel
 local UnitOnTaxi = UnitOnTaxi
-local UnitPowerType = UnitPowerType
 local UnitXP = UnitXP
 local UnitXPMax = UnitXPMax
 
@@ -485,8 +484,8 @@ function FPerl.Player.DruidBarUpdate(self)
 	druidBar.text:SetFormattedText("%d/%d", currMana, barMax)
 	druidBar.percent:SetFormattedText(percD, GetPowerPercent("player", 0))
 
-	-- Shaman's UnitPowerType is buggy
-	if ((FPerl.Player.playerClass == "DRUID" or FPerl.Player.playerClass == "PRIEST") and UnitPowerType(self.partyid) > 0) then
+	if ((FPerl.Player.playerClass == "DRUID" or FPerl.Player.playerClass == "PRIEST")
+		and FPerl.GetDisplayedPowerType(self.partyid) > 0) then
 		if (pconf.values) then
 			druidBar.text:Show()
 		else

@@ -181,6 +181,7 @@ function FPerl.ClassPos(unitClass)
 end
 
 
+-- UnitPowerType returns nothing while a unit has no power type (entering a vehicle, a loading screen)
 function FPerl.GetDisplayedPowerType(unitID)
 	return UnitPowerType(unitID) or 0
 end

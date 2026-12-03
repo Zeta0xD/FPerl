@@ -12,7 +12,6 @@ end)
 local max = max
 local InCombatLockdown = InCombatLockdown
 local UnitOnTaxi = UnitOnTaxi
-local UnitPowerType = UnitPowerType
 
 -- Update functions of FPerl_Player.lua
 local UpdateAssignedRoles = FPerl.Player.UpdateAssignedRoles
@@ -371,7 +370,7 @@ local function SetBitsLayout(self)
 
 	if (pconf.extendPortrait) then
 		local druidBarExtra
-		if ((UnitPowerType(self.partyid) > 0 and not pconf.noDruidBar)
+		if ((FPerl.GetDisplayedPowerType(self.partyid) > 0 and not pconf.noDruidBar)
 			and ((FPerl.Player.playerClass == "DRUID") or (FPerl.Player.playerClass == "PRIEST"))) then
 			druidBarExtra = 1
 		else
