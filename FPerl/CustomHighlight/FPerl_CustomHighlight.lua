@@ -471,9 +471,12 @@ function CustomHighlight:Highlight(frame, mode, unit, debuff, buffIcon)
 		local icon = self:IconAcquire()
 		c.icon = icon
 
+		-- a child of the raid frame: it hides with the frame and takes the frame's scale
+		icon:SetParent(frame)
+		icon:SetFrameLevel(frame:GetFrameLevel() + 10)
 		icon:ClearAllPoints()
 		icon:SetPoint("CENTER", frame, "CENTER")
-		local size = frame:GetHeight() * frame:GetEffectiveScale()
+		local size = frame:GetHeight()
 		icon:SetWidth(size)
 		icon:SetHeight(size)
 		icon:SetAlpha(conf.alpha or 0.5)
@@ -513,7 +516,8 @@ end
 -- CustomHighlight:UNIT_AURA
 -- Scans the unit's debuff slots on every event: no table builds, and the highlight must follow each aura change.
 function CustomHighlight:UNIT_AURA(unit)
-	if (not strmatch(unit, "^raid%d+$")) then
+	-- the raid frames show player, partyN or raidN; other units (nameplates, targets) fire this constantly
+	if (not (unit == "player" or strmatch(unit, "^party%d+$") or strmatch(unit, "^raid%d+$"))) then
 		return
 	end
 

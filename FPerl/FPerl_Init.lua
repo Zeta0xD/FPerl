@@ -245,8 +245,14 @@ local function GetNamesWithoutBuff(spellName, with, filter)
 			use = true
 		else
 			if (conf.raid.sortByClass) then
-				if (conf.raid.class[group].enable) then
-					use = unitClass == conf.raid.class[group].name
+				-- one column per class: the member counts when its class's column is enabled
+				if (unitClass and FPerl.CanAccess(unitClass)) then
+					for _, c in ipairs(conf.raid.class) do
+						if (c.name == unitClass) then
+							use = c.enable
+							break
+						end
+					end
 				end
 			else
 				use = conf.raid.group[group]

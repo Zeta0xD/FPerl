@@ -96,8 +96,13 @@ function xpHigh:Add(guid, highlightType, duration, source)
 			else
 				local newEndTime = GetTime() + duration
 				local current = a[highlightType]
-				if (not current or current < newEndTime) then
+				-- the 0.1 s slack keeps re-reads of the same aura from redrawing
+				if (not current or current < newEndTime - 0.1) then
 					a[highlightType] = newEndTime
+					-- an expiry flash of this type belongs to the old end time
+					if (self.flashers[guid] == highlightType) then
+						self.flashers[guid] = nil
+					end
 					self:Send(guid)
 				end
 			end
@@ -601,7 +606,8 @@ end
 
 -- The incoming heal glow. The heal amount is secret, so no code branches on it: a StatusBar of range 0 to 1 takes it
 -- through SetValue (accepts secrets), and the client fills the bar fully for any amount of 1 or more and not at all
--- for 0. The bar's texture is the highlight texture, so the glow looks like the other highlights.
+-- for 0. The bar's own fill is invisible; its child texture `glow` carries the highlight image, so the glow looks like
+-- the other highlights.
 local function setHealBar(bar)
 	local unit = SecureButton_GetUnit(bar.owner)
 	if (unit and not UnitIsDeadOrGhost(unit)) then
@@ -630,14 +636,22 @@ function xpHigh:ShowHealGlow(frame)
 		bar = CreateFrame("StatusBar", nil, h)
 		bar:SetAllPoints()
 		bar:SetMinMaxValues(0, 1)
-		bar:SetStatusBarTexture("Interface\\AddOns\\FPerl\\Images\\FPerl_Highlight")
-		bar:GetStatusBarTexture():SetBlendMode("ADD")
-		bar:SetStatusBarColor(0.2, 0.8, 0.2)
+		-- The bar resets its fill's texcoords on every value change, so the fill is invisible and only sizes the glow:
+		-- a texture anchored to its right edge keeps the highlight image's own coordinates.
+		bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+		bar:SetStatusBarColor(0, 0, 0, 0)
+		local glow = bar:CreateTexture(nil, "OVERLAY")
+		glow:SetTexture("Interface\\AddOns\\FPerl\\Images\\FPerl_Highlight")
+		glow:SetBlendMode("ADD")
+		glow:SetVertexColor(0.2, 0.8, 0.2)
+		glow:SetPoint("TOPLEFT", bar, "TOPLEFT")
+		glow:SetPoint("BOTTOMRIGHT", bar:GetStatusBarTexture(), "BOTTOMRIGHT")
+		bar.glow = glow
 		bar.owner = frame
 		h.healBar = bar
 		self.healBars[bar] = true
 	end
-	bar:GetStatusBarTexture():SetTexCoord(h.tex:GetTexCoord())
+	bar.glow:SetTexCoord(h.tex:GetTexCoord())
 	bar:Show()
 	setHealBar(bar)
 end

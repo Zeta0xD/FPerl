@@ -604,17 +604,26 @@ function FPerl.UnitOnLeave(self)
 	end
 end
 
+-- SetReadyTexture(texture, name): READY_CHECK_*_TEXTURE can be an atlas name or a file path
+local function SetReadyTexture(texture, name)
+	if (name and C_Texture.GetAtlasInfo(name)) then
+		texture:SetAtlas(name)
+	else
+		texture:SetTexture(name)
+	end
+end
+
 -- FPerl.UnitUpdateReadyState
 function FPerl.UnitUpdateReadyState(self)
 	local status = conf.showReadyCheck and self.partyid and GetReadyCheckStatus(self.partyid)
 	if (status) then
 		self.statsFrame.ready:Show()
 		if (status == "ready") then
-			self.statsFrame.ready.check:SetTexture(READY_CHECK_READY_TEXTURE)
+			SetReadyTexture(self.statsFrame.ready.check, READY_CHECK_READY_TEXTURE)
 		elseif (status == "waiting") then
-			self.statsFrame.ready.check:SetTexture(READY_CHECK_WAITING_TEXTURE)
+			SetReadyTexture(self.statsFrame.ready.check, READY_CHECK_WAITING_TEXTURE)
 		elseif (status == "notready") then
-			self.statsFrame.ready.check:SetTexture(READY_CHECK_NOT_READY_TEXTURE)
+			SetReadyTexture(self.statsFrame.ready.check, READY_CHECK_NOT_READY_TEXTURE)
 		else
 			self.statsFrame.ready:Hide()
 		end

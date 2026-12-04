@@ -586,6 +586,9 @@ function FPerl.DebufHighlightInit()
 		end
 	else
 		getShow = function(Curses)
+			if (conf.highlightDebuffs.class) then
+				return nil -- this class cures nothing
+			end
 			return Curses.Magic or Curses.Curse or Curses.Poison or Curses.Disease
 		end
 	end

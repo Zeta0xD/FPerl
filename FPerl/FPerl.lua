@@ -101,6 +101,17 @@ function FPerl.UpdateSpellRange()
 	return
 end
 
+-- Excluded(name, unit): the debuff is one of FPerl.ArcaneExclusions for this unit. An entry is true (every class) or a
+-- set of class tokens; a secret class matches no set.
+local function Excluded(name, unit)
+	local e = ArcaneExclusions[name]
+	if (type(e) == "table") then
+		local _, class = UnitClass(unit)
+		return CanAccess(class) and e[class] or false
+	end
+	return e
+end
+
 -- DoRangeCheck
 local function DoRangeCheck(unit, opt)
 	local range
@@ -114,14 +125,14 @@ local function DoRangeCheck(unit, opt)
 			-- A secret name still proves a curable debuff is there
 			range = nil
 		else
-			if (ArcaneExclusions[name]) then
+			if (Excluded(name, unit)) then
 				-- It's one of the filtered debuffs, so we have to iterate thru all debuffs to see if anything is curable
 				for i = 1, 40 do
 					local auraName = FPerl.UnitAuraByIndex(unit, i, "HARMFUL|RAID")
 					if (not auraName) then
 						range = 0
 						break
-					elseif (not CanAccess(auraName) or not ArcaneExclusions[auraName]) then
+					elseif (not CanAccess(auraName) or not Excluded(auraName, unit)) then
 						range = nil
 						break
 					end
