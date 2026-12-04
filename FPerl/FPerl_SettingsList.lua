@@ -298,7 +298,7 @@ R.page = "General"
 
 R.section = "Frames"
 button("general.frames.arrange", "Unlock frames and hide menu", "Closes this window, unlocks the frames and shows a small toolbar.", {func = FPerl.ArrangeMode, nocombat = true})
-button("general.frames.reload", "Reload UI", "Reload the interface. The Player, Pet and Target switches take effect after a reload.", {func = ReloadUI})
+button("general.frames.reload", "Reload UI", "Reload the interface. The Player, Pet, Target and Focus switches take effect after a reload.", {func = ReloadUI})
 button("general.frames.grid", "Alignment grid", "Show or hide the alignment grid.", {func = FPerl.AlignmentGridToggle})
 check("general.frames.unlock", "Unlock frames", "Show the move handles and the party placeholder frames so frames can be dragged. Not saved: frames are locked after a reload. Closing this window does not lock them.", {get = FPerl.SettingsGetUnlock, set = FPerl.SettingsSetUnlock, nocombat = true, apply = {}})
 check("general.frames.snap", "Snap to grid", "Snap moved F-Perl frames to the visible grid.", {path = "alignmentSnapToGrid", on = true})

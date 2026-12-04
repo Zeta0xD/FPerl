@@ -240,7 +240,7 @@ local function unitPage(pageName, k, isTarget)
 
 	R.section = pageName
 	if (not isTarget) then
-		check(own .. ".enable", "Show focus frame", "Show the focus frame.", {path = k .. ".enable", apply = ap})
+		check(own .. ".enable", "Show focus frame", "Show the focus frame. Takes effect after a reload.", {reload = true, path = k .. ".enable", apply = {}})
 	end
 	dropdown(own .. ".classification", "Classification", "How rare, elite and boss units are marked: not at all, as text, or as a graphic on the portrait.", {
 		base = k, apply = ap,

@@ -135,17 +135,20 @@ function Events:UNIT_NAME_UPDATE()
 	FPerl.Target.UpdateName(self)
 	FPerl.Target.UpdateHealth(self)
 	FPerl.Target.UpdateClassification(self)
+	FPerl.Target.UpdateType(self) -- puts back the class text UpdateClassification hides with no elite tag
 end
 
 -- UNIT_LEVEL
 function Events:UNIT_LEVEL()
 	FPerl.Target.UpdateLevel(self)
 	FPerl.Target.UpdateClassification(self)
+	FPerl.Target.UpdateType(self)
 end
 
 -- UNIT_CLASSIFICATION_CHANGED
 function Events:UNIT_CLASSIFICATION_CHANGED()
 	FPerl.Target.UpdateClassification(self)
+	FPerl.Target.UpdateType(self)
 end
 
 -- UNIT_AURA

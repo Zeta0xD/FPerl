@@ -273,13 +273,18 @@ local function UpdateRep(self)
 			end
 
 			if (name) then
-				color = FACTION_BAR_COLORS[reaction]
-				if (min > 0 and max > 0 and value > 0 and min ~= max and min ~= value) then
+				-- a reaction with no FACTION_BAR_COLORS entry takes the Friendly color (reaction 5)
+				color = FACTION_BAR_COLORS[reaction] or FACTION_BAR_COLORS[5]
+				-- min and max are the standing's thresholds (negative below Neutral): progress is value - min of
+				-- max - min. A standing with no span (a capped one) shows full.
+				if (max > min) then
 					value = value - min
 					max = max - min
+				else
+					value = max
 				end
 				min = 0
-				if (value > 0 and max > 0) then
+				if (max > 0) then
 					perc = (value * 100) / max
 				else
 					perc = 100

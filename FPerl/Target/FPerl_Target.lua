@@ -18,6 +18,7 @@ FPerl.RequestConfig(function(new)
 	end
 	if (FPerl_Focus) then
 		FPerl_Focus.conf = conf.focus
+		FPerl.MainFrameStart(FPerl_Focus, conf.focus.enable, FocusFrame)
 	end
 	if (FPerl_TargetTarget) then
 		FPerl_TargetTarget.conf = conf.targettarget
@@ -122,8 +123,6 @@ function FPerl.Target.OnLoad(self, partyid)
 
 		self.combatMask = 0x00010000
 	else
-		FPerl.BlizzFrameDisable(FocusFrame)
-
 		FPerl.UnitFrameEnable(self, "FocusOnly")
 		self.combatMask = 0x00020000
 	end
@@ -404,7 +403,7 @@ local function UpdateType(self)
 			local LocalClass = UnitClassBase(partyid)
 
 			if (self.conf.classText) then
-				self.bossFrame.text:SetText(LocalClass)
+				self.bossFrame.text:SetText((UnitClass(partyid)))
 				self.bossFrame.text:SetTextColor(1, 1, 1)
 				self.bossFrame:Show()
 				-- GetStringWidth() can be secret even for

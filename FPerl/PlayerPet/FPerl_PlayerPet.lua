@@ -481,6 +481,8 @@ function FPerl.Elements.PetPreview.events:PLAYER_REGEN_DISABLED()
 	end
 	if (virtual) then
 		virtual = nil
+		-- the preview dimmed the frames to 0.5
+		FPerl_Player_Pet:SetAlpha(conf.transparency.frame)
 		RegisterUnitWatch(FPerl_Player_Pet)
 		if (UnitExists("pet")) then
 			FPerl_Player_Pet:Show()
@@ -490,6 +492,7 @@ function FPerl.Elements.PetPreview.events:PLAYER_REGEN_DISABLED()
 		end
 
 		if (FPerl_PetTarget) then
+			FPerl_PetTarget:SetAlpha(conf.transparency.frame)
 			RegisterUnitWatch(FPerl_PetTarget)
 			if (UnitExists("pettarget")) then
 				FPerl_PetTarget:Show()
@@ -569,9 +572,11 @@ function FPerl.PlayerPet.Virtual(show)
 	else
 		if (virtual) then
 			virtual = nil
+			FPerl_Player_Pet:SetAlpha(conf.transparency.frame)
 			RegisterUnitWatch(FPerl_Player_Pet)
 			if (FPerl_PetTarget) then
 				FPerl_PetTarget.virtual = nil
+				FPerl_PetTarget:SetAlpha(conf.transparency.frame)
 				if (FPerl_PetTarget.conf and FPerl_PetTarget.conf.enable) then
 					RegisterUnitWatch(FPerl_PetTarget)
 					FPerl_PetTarget:Hide()

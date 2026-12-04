@@ -519,7 +519,7 @@ function FPerl.BlizzFrameDisable(self)
 end
 
 -- FPerl.MainFrameStart(frame, on, blizz)
--- The once-a-session start of the Player, Pet and Target frames, run at the first profile hand-out (the
+-- The once-a-session start of the Player, Pet, Target and Focus frames, run at the first profile hand-out (the
 -- addon's files run before SavedVariables are read); their enable key takes effect after a reload. On:
 -- Blizzard's frame is hidden for good. Off: the F-Perl frame is hidden, its unit watch and events are off and
 -- frame.off stops its Set_Bits; Blizzard's frame stays as it is.
