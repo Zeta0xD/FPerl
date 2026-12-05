@@ -26,23 +26,34 @@ end
 local function refresh() if (FPerl.Options) then FPerl.Options.Refresh() end end -- re-reads every control of the open window
 local sharedValue, sharedStore, setMask, maskOf -- shared controls, below
 
+-- A dotted path split into its keys, once per path string. Never cleared: every path must be a literal from the
+-- settings list, not one built at run time.
+local keysByPath = {}
+local function keysOf(key)
+	local ks = keysByPath[key]
+	if (not ks) then
+		ks = {}
+		for k in string.gmatch(key, "[^%.]+") do ks[#ks + 1] = k end
+		keysByPath[key] = ks
+	end
+	return ks
+end
+
 -- Parent table and last key of a dotted path (an integer key is its own last key). create: build missing tables.
 local function parentOf(root, key, create)
 	if (type(key) == "number") then return root, key end
-	local t, last = root, nil
-	for k in string.gmatch(key, "[^%.]+") do
-		if (last ~= nil) then
-			local nx = t[last]
-			if (type(nx) ~= "table") then
-				if (not create) then return nil end
-				nx = {}
-				t[last] = nx
-			end
-			t = nx
+	local ks = keysOf(key)
+	local t = root
+	for i = 1, #ks - 1 do
+		local nx = t[ks[i]]
+		if (type(nx) ~= "table") then
+			if (not create) then return nil end
+			nx = {}
+			t[ks[i]] = nx
 		end
-		last = k
+		t = nx
 	end
-	return t, last
+	return t, ks[#ks]
 end
 local function read(root, path)
 	local p, k = parentOf(root, path)

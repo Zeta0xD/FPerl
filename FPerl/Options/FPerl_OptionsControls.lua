@@ -32,21 +32,28 @@ local function labelFor(key)
 	return keyLabel[key] or key
 end
 
+-- nil when need c holds, else the text for it. The text is built only for a need that fails.
+local function unmet(k, c)
+	if (type(c) == "string") then
+		if (not k.on(k.read(FPerl.layout, c))) then return "Needs: " .. labelFor(c) end
+	elseif (k.norm(k.read(FPerl.layout, c.key)) == k.norm(c["not"])) then
+		return "Needs: " .. labelFor(c.key) .. " set to something else"
+	end
+end
+
 -- true when the row's `needs` holds; else false and what it needs
 local function needsMet(e)
 	local n = e.needs
 	if (n == nil) then return true end
-	if (type(n) == "string" or n.key) then n = {n} end
 	local k = core()
 	local missing
-	for _, c in ipairs(n) do
-		local ok, text
-		if (type(c) == "string") then
-			ok, text = k.on(k.read(FPerl.layout, c)), "Needs: " .. labelFor(c)
-		else
-			ok, text = k.norm(k.read(FPerl.layout, c.key)) ~= k.norm(c["not"]), "Needs: " .. labelFor(c.key) .. " set to something else"
+	if (type(n) == "string" or n.key) then
+		missing = unmet(k, n)
+	else
+		for _, c in ipairs(n) do
+			local text = unmet(k, c)
+			if (text) then missing = missing and (missing .. "; " .. text) or text end
 		end
-		if (not ok) then missing = missing and (missing .. "; " .. text) or text end
 	end
 	return missing == nil, missing
 end
