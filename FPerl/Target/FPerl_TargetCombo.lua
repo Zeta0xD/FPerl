@@ -18,7 +18,6 @@ local UnitCanAttack = UnitCanAttack
 local UnitExists = UnitExists
 local UnitHasVehicleUI = UnitHasVehicleUI
 local UnitIsDeadOrGhost = UnitIsDeadOrGhost
-local UnitPower = UnitPower
 local UnitPowerMax = UnitPowerMax
 
 -- Helper frame for the TargetCombo element (below)
@@ -71,7 +70,8 @@ end
 -- Combo Points
 ---------------
 local function UpdateCombo(self)
-	local comboPoints = UnitPower("player", Enum.PowerType.ComboPoints)
+	-- the points on the current target, as Blizzard's own combo frame reads them
+	local comboPoints = GetComboPoints("player", "target")
 	local maxComboPoints = UnitPowerMax("player", Enum.PowerType.ComboPoints)
 	local hostile = SafeBool(UnitCanAttack(UnitHasVehicleUI("player") and "vehicle" or "player", "target"), true)
 	local dead = SafeBool(UnitIsDeadOrGhost("target"), false)
@@ -193,16 +193,22 @@ end
 local function comboBar(self)
 	comboRefresh(self, true)
 end
+local function comboPower(self, unit, powerType)
+	if (powerType == "COMBO_POINTS") then
+		comboRefresh(self)
+	end
+end
 FPerl.Elements.TargetCombo = {
 	events = {
 		PLAYER_ENTERING_WORLD = function(self)
 			FPerl_HideBlizzardComboDisplay()
 			comboBar(self)
 		end,
-		UNIT_POWER_FREQUENT = function(self, unit, powerType)
-			if (powerType == "COMBO_POINTS") then
-				comboRefresh(self)
-			end
+		-- the events Blizzard's own combo frame refreshes on: a change can arrive by any one of them
+		UNIT_POWER_FREQUENT = comboPower,
+		UNIT_POWER_UPDATE = comboPower,
+		UNIT_POWER_POINT_CHARGE = function(self)
+			comboRefresh(self)
 		end,
 		UNIT_MAXPOWER = comboBar,
 		UNIT_ENTERED_VEHICLE = comboBar,
