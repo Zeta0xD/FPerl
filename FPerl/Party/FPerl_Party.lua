@@ -68,8 +68,11 @@ function FPerl.Party.EventsOnLoad(self)
 	end
 
 
-	-- Hide Blizzard party frames
+	-- Hide Blizzard party frames, only while F-Perl's are on; they come back after a reload
 	local function HideBlizzardPartyFrames()
+		if (not pconf.enable) then
+			return
+		end
 		-- Can't modify protected frames during combat
 		if (InCombatLockdown()) then
 			FPerl.AfterCombat(HideBlizzardPartyFrames)
@@ -235,6 +238,10 @@ end
 function FPerl.Party.OnLoad(self)
 	FPerl.SetChildMembers(self)
 	self.targetFrame.statsFrame = self.targetFrame.healthBar -- So the healthbar fades as part of pseudo statsFrame
+	-- the target is a child of this frame and runs its own range fader: it must not fade with its parent as well
+	if (self.targetFrame.SetIgnoreParentAlpha) then
+		self.targetFrame:SetIgnoreParentAlpha(true)
+	end
 
 	partyHeader = FPerl_Party_SecureHeader
 	partyAnchor = FPerl_Party_Anchor

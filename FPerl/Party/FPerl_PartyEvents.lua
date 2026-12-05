@@ -173,7 +173,9 @@ end
 function Bus.PARTY_LOOT_METHOD_CHANGED()
 	for _, frame in pairs(PartyFrames) do
 		if (frame.partyid) then
-			frame.nameFrame.masterIcon:SetShown(FPerl.IsMasterLooter(frame.partyid))
+			-- UpdateLeader sets the master looter icon; the role icon anchors to it
+			UpdateLeader(frame)
+			UpdateAssignedRoles(frame)
 		end
 	end
 end
@@ -599,6 +601,7 @@ function FPerl.Party.SetBits1(self)
 
 	self.targetFrame:SetWidth(pconf.target.size)
 	self.targetFrame:SetAlpha(conf.transparency.frame) -- nothing else resets it once the range fader is off
+	self.targetFrame.healthBar:SetAlpha(1) -- the fader also fades its health bar (its statsFrame)
 
 	pconf.buffs.size = tonumber(pconf.buffs.size) or 20
 	FPerl.Party.SetWidth(self)
@@ -731,6 +734,11 @@ function FPerl.Party.SetBits()
 	FPerl_Party_SecureHeader:SetAttribute("showPlayer", pconf.showPlayer)
 
 	FPerl.GroupVisibilityUpdate()
+
+	-- turning the party frames on hides Blizzard's at once
+	if (FPerl.Party.HideBlizzardPartyFrames) then
+		FPerl.Party.HideBlizzardPartyFrames()
+	end
 
 	if (FPerl.layout) then
 		conf = FPerl.layout

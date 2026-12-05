@@ -290,7 +290,7 @@ unitPage("Focus", "focus", false)
 R.page = "Party"
 
 R.section = "Size"
-check("party.size.enable", "Show party frames", "Show the party frames.", {path = "party.enable", apply = {"party"}})
+check("party.size.enable", "Show party frames", "Show the party frames. Blizzard's party frames stay hidden after this is turned off, until a reload.", {path = "party.enable", apply = {"party"}})
 slider("party.size.scale", "Scale", "The size of the party frames.", {path = "party.scale", min = 0.5, max = 1.5, step = 0.01, percent = true})
 slider("party.size.width", "Extra width", "Widen the party frames.", {path = "party.size.width", min = 0, max = 100, step = 1})
 

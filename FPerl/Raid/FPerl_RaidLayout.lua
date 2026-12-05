@@ -502,9 +502,8 @@ local function SetMainHeaderAttributes(self)
 	self:SetAttribute("showPlayer", rconf.inParty)
 	self:SetAttribute("showRaid", true)
 
-	if (rconf.anchor ~= "BOTTOM") then
-		self:SetAttribute("point", rconf.anchor)
-	end
+	-- set for every anchor; with BOTTOM the members stack upward from the bottom
+	self:SetAttribute("point", rconf.anchor)
 	self:SetAttribute("minWidth", 80)
 	self:SetAttribute("minHeight", 10)
 	local titleFrame = self:GetParent()

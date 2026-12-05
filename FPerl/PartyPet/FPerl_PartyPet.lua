@@ -103,6 +103,11 @@ end
 -- FPerl.PartyPet.OnLoad
 function FPerl.PartyPet.OnLoad(self)
 	FPerl.SetChildMembers(self)
+	-- a child of its owner's party frame, whose range fader sets that frame's alpha: the pet runs its own
+	-- range fader and must not fade with its owner as well
+	if (self.SetIgnoreParentAlpha) then
+		self:SetIgnoreParentAlpha(true)
+	end
 	-- the aura colour highlight is for party and raid frames; this frame shows only the HoT highlight
 	self.hotHighlightOnly = true
 	self.fatBarStep = 7 -- fat bars: the offset per secondary bar on this smaller frame
