@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## IconTexture: Interface\AddOns\FPerl\FPerlIcon
-## Version: 1.5.0
+## Version: 1.6.0
 ## Author: Zeta0xD; based on work by Ziliya, Resike, Halfdays, Zek and Nymbia
 ## Title: F-Perl |cffeda55fRaid Helper|r
 ## Notes: Main tank targets window, aggro warning and assists frame.

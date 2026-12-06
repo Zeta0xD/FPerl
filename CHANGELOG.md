@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.6.0 (2026-12-05)
+
+- New: a spinning ring marks the buffs you can steal on the Target and Focus frames. The "Stealable animation" option on each tab turns it off.
+- Fixed: combo points on the Target frame update at once, also when switching targets.
+- Fixed: with F-Perl's Focus frame off, Blizzard's focus frame shows. Switching F-Perl's Focus frame on or off takes effect after `/reload`.
+- Fixed: with F-Perl's Party frames off, Blizzard's party frames show after a `/reload`.
+- Fixed: a raid anchored at the bottom stacks its members upward.
+- Fixed: the threat text color, which was red at 0% threat and green near aggro.
+- Fixed: the incoming heal glow showed the whole highlight image.
+- Fixed: the about-to-expire flash on a HoT or shield kept running after a recast.
+- Fixed: for Warriors and Hunters, "Curable only" highlighted every debuff.
+- Fixed: a non-Rogue with Curse of Tongues faded as out of range.
+- Fixed: ready check icons on F-Perl's frames.
+- Fixed: the raid custom highlight icon on raid frames shown in a party, at UI scales other than 1, and after its raid frame hides.
+- Fixed: the raid buff helper tooltip counted the wrong members when raid frames sort by class.
+- Fixed: raid frames in a party lost the saved AFK, DND and resurrection state.
+- Fixed: the reputation bar below Neutral.
+- Fixed: the class text on a player target showed the class token ("WARRIOR"), and vanished when the target leveled or was renamed.
+- Fixed: party target and party pet frames faded twice when out of range; the party target's health bar stayed faded with the range fader off; the role icon after a loot method change.
+- Fixed: the pet frames stayed half-transparent after the pet preview closed.
+- Fixed: "Class icon" portraits showed the 3D model after switching from 3D.
+- Fixed: the target of target frame's health after it loses its unit.
+- Fixed: errors when resizing the Raid Helper tank list or the Raid Monitor, and for druids and priests on entering a vehicle or a loading screen.
+- Less memory churn while the options window is open.
+
 ## 1.5.0 (2026-11-29)
 
 - New: General > Look > "Whole numbers" shows health, power and experience text as 2500 instead of 2.5K.

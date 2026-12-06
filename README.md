@@ -10,7 +10,7 @@ Changes in each version: https://github.com/Zeta0xD/FPerl/blob/main/CHANGELOG.md
 
 - Auras are drawn by the game's own aura display, so buffs and debuffs keep showing in content where the game hides aura details from addons.
 - Light on the game: frames update when the game reports a change, not by checking on a timer, and no setting or event redraws every frame when only one part changed.
-- A new options window: every option in one place, one tab per frame group, basic options first, search across all tabs, and changes take effect at once (only switching the Player, Pet or Target frame on or off needs `/reload`).
+- A new options window: every option in one place, one tab per frame group, basic options first, search across all tabs, and changes take effect at once (only switching the Player, Pet, Target or Focus frame on or off needs `/reload`).
 - Layouts: named sets of positions and settings, shared by all your characters, switched in the options or with `/fperl layout <name>`.
 - A new unlock mode: unlocking shows a small toolbar with an alignment grid, snapping and labels, and a click on any frame opens a popup of its common settings. A dragged frame shows a box over all its art and lines where it will snap; labels name every movable frame; Target and Focus show you while unlocked. Changing a frame's scale keeps it where it is.
 - Automatic range fading: F-Perl picks your longest-range spells from your spellbook, so out-of-range units fade without any setup for your class.
@@ -29,7 +29,7 @@ Changes in each version: https://github.com/Zeta0xD/FPerl/blob/main/CHANGELOG.md
 - Right-click one of your buffs on the Player frame to remove it.
 - Weapon enchants (rogue poisons, oils, sharpening stones) show first in the Player frame's buff line, with time left and charges, and the buffs move over while one is on; right-click one to remove it. Player > Auras > Weapon enchants switches them off. With debuffs set nearer the frame than buffs on the same side, the enchants sit left of the frame instead.
 - Hit indicators (the damage and healing numbers on a frame) show with or without the portrait. The Hit text position option puts them on the portrait's spot or on the name.
-- The Player, Pet and Target frames can each be switched off in General > Frames, which leaves Blizzard's own frame in place. The change takes effect after `/reload`.
+- The Player, Pet, Target and Focus frames can each be switched off, which leaves Blizzard's own frame in place. The change takes effect after `/reload`. With F-Perl's Party frames off, Blizzard's party frames show after a `/reload`.
 - A layout is a named set of positions and settings. Switch layouts in the options or with `/fperl layout <name>`.
 - General > Look > Whole numbers shows health, power and experience text as whole numbers (2500) instead of short ones (2.5K).
 - Right-drag the minimap button to move it; right-click it for a short menu.
